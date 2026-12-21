@@ -7,7 +7,12 @@ from listings.shared.retention import RETENTION_DAYS
 from listings.shared.storage import save_jobs
 
 API_URL = "https://himalayas.app/jobs/api"
-PAGE_SIZE = 100
+# The API ignores any limit above 20 and returns 20 jobs per page. Stepping
+# offsets by 100 therefore skipped 80% of the jobs.
+PAGE_SIZE = 20
+# Offsets above 10,000 are rejected with HTTP 400. The API is newest-first, so
+# the first 10,000 jobs cover everything inside the retention window.
+MAX_OFFSET = 10000
 PAGE_DELAY = 1
 MAX_RETRIES = 3
 
@@ -38,6 +43,11 @@ def _fetch_page(offset: int) -> dict:
             resp.raise_for_status()
             return resp.json()
         except requests.RequestException as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            # A 4xx (other than 429) is a permanent rejection, so retrying
+            # only burns time.
+            if status is not None and 400 <= status < 500 and status != 429:
+                raise
             if attempt < MAX_RETRIES:
                 wait = attempt * 5
                 print(f"  Retry {attempt}/{MAX_RETRIES} for offset {offset} (waiting {wait}s): {e}")
@@ -106,7 +116,7 @@ def fetch_himalayas_jobs() -> list[dict]:
 
     from concurrent.futures import ThreadPoolExecutor
 
-    offsets = list(range(PAGE_SIZE, total, PAGE_SIZE))
+    offsets = list(range(PAGE_SIZE, min(total, MAX_OFFSET + PAGE_SIZE), PAGE_SIZE))
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         futures = [executor.submit(_fetch_page, offset) for offset in offsets]
