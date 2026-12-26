@@ -34,6 +34,17 @@ _SKILL_PATTERN_CS = re.compile(
 
 _SKILL_CANONICAL = {s.lower(): s for s in _UNIQUE_SKILLS}
 
+_EVERY_SKILL = _SKILL_CANONICAL | {s.lower(): s for s in _CASE_SENSITIVE_SKILLS}
+
+
+def canonical_skills(skill: str) -> list[str]:
+    """The names our skill list uses for one skill written by a person or the
+    resume parser: "react" -> [React], "AWS Bedrock" -> [AWS, Bedrock].
+    Empty when the list doesn't have it."""
+    exact = _EVERY_SKILL.get(skill.strip().lower())
+    return [exact] if exact else extract_required_skills("", skill)
+
+
 # Raised from 15 to 25 when the text index moved from `description` to
 # `required_skills`. At 15, a job listing 20+ technologies had the tail
 # truncated — measured at 218 jobs that mention React in the description but

@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ProcessPoolExecutor
 from langdetect import detect
-from listings.shared.enrich import extract_required_skills, detect_work_type, detect_experience, bake_required_skills
+from listings.shared.enrich import extract_required_skills, detect_work_type, detect_experience
 from listings.shared.normalize import full_text, strip_html
 from listings.shared.retention import RETENTION_DAYS
 from listings.shared.tech_filter import is_tech_job
@@ -85,7 +85,7 @@ def process_single_job(job: dict) -> dict | None:
     work_type = job.get("work_type") or detect_work_type(title, location, detection_text)
     exp = job.get("experience_level") or detect_experience(title, detection_text)
 
-    job["description"] = bake_required_skills(desc, req_skills)
+    job["description"] = desc
     job["required_skills"] = req_skills
     job["work_type"] = work_type
     job["experience_level"] = exp

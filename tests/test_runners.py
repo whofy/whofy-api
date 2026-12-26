@@ -116,11 +116,13 @@ def _stub_runner_dependencies(monkeypatch):
     Stub every I/O-touching or subprocess-spawning dependency inside run_ingestion
     so we can drive it with fake sources and observe the failure-gating logic.
     """
-    calls = {"ensure_indexes": 0, "cleanup_expired": 0, "cleanup_non_english": 0}
+    calls = {"check_database": 0, "cleanup": 0}
 
-    monkeypatch.setattr("listings.run_api.ensure_indexes", lambda: calls.__setitem__("ensure_indexes", calls["ensure_indexes"] + 1))
-    monkeypatch.setattr("listings.run_api.cleanup_expired_jobs", lambda: (calls.__setitem__("cleanup_expired", calls["cleanup_expired"] + 1), 0)[1])
-    monkeypatch.setattr("listings.run_api.cleanup_non_english_jobs", lambda: (calls.__setitem__("cleanup_non_english", calls["cleanup_non_english"] + 1), 0)[1])
+    monkeypatch.setattr("listings.run_api.check_database", lambda: calls.__setitem__("check_database", calls["check_database"] + 1))
+    monkeypatch.setattr("listings.run_api.cleanup_old_data", lambda: (
+        calls.__setitem__("cleanup", calls["cleanup"] + 1),
+        {"expired": 0, "deleted": 0, "rejections_deleted": 0},
+    )[1])
     monkeypatch.setattr("listings.run_api.get_collection_stats", lambda: {"total_jobs": 0, "per_source": {}})
 
     # Avoid real subprocess spawn (slow on Windows, picklability issues with lambdas)
@@ -153,9 +155,8 @@ def test_run_ingestion_all_success_runs_cleanup(_stub_runner_dependencies, monke
     from listings.run_api import run_ingestion
     run_ingestion()  # should NOT raise SystemExit
 
-    assert _stub_runner_dependencies["ensure_indexes"] == 1
-    assert _stub_runner_dependencies["cleanup_expired"] == 1
-    assert _stub_runner_dependencies["cleanup_non_english"] == 1
+    assert _stub_runner_dependencies["check_database"] == 1
+    assert _stub_runner_dependencies["cleanup"] == 1
 
 
 def test_run_ingestion_still_cleans_up_when_one_source_fails(_stub_runner_dependencies, monkeypatch):
@@ -165,7 +166,7 @@ def test_run_ingestion_still_cleans_up_when_one_source_fails(_stub_runner_depend
     Cleanup used to be skipped whenever any source failed. Deletion requires
     RETENTION_DAYS of consecutive staleness, so a single failed run can't
     delete anything — but skipping cleanup let the collection grow past the
-    Atlas budget cleanup exists to protect.
+    storage budget cleanup exists to protect.
 
     The run is still marked failed (exit 1) so CI goes red and watchers get
     an email.
@@ -187,9 +188,8 @@ def test_run_ingestion_still_cleans_up_when_one_source_fails(_stub_runner_depend
         run_ingestion()
 
     assert exc_info.value.code == 1
-    assert _stub_runner_dependencies["ensure_indexes"] == 1
-    assert _stub_runner_dependencies["cleanup_expired"] == 1
-    assert _stub_runner_dependencies["cleanup_non_english"] == 1
+    assert _stub_runner_dependencies["check_database"] == 1
+    assert _stub_runner_dependencies["cleanup"] == 1
 
 
 def test_run_ingestion_skips_cleanup_when_every_source_fails(_stub_runner_dependencies, monkeypatch):
@@ -214,5 +214,4 @@ def test_run_ingestion_skips_cleanup_when_every_source_fails(_stub_runner_depend
         run_ingestion()
 
     assert exc_info.value.code == 1
-    assert _stub_runner_dependencies["cleanup_expired"] == 0
-    assert _stub_runner_dependencies["cleanup_non_english"] == 0
+    assert _stub_runner_dependencies["cleanup"] == 0

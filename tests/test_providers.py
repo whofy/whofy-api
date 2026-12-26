@@ -100,7 +100,6 @@ def test_lever_parses_payload():
     assert jobs[0]["source_job_id"] == "lv_abc-123"
     assert jobs[0]["work_type"] == "Remote"  # mapped from workplaceType
     assert jobs[0]["posted_at"] is None  # Lever doesn't expose date
-    assert "missing_posted_at" in jobs[0]["data_quality_flags"]
 
 
 # ─────────────────────────────────────────────────────────────
@@ -162,6 +161,7 @@ def test_remoteok_parses_payload_and_extracts_logo():
     jobs = fetch_remoteok_jobs()
 
     _assert_canonical_shape(jobs, "remoteok")
+    assert jobs[0]["work_type"] == "Remote"  # remote-only board
     assert jobs[0]["source_job_id"] == "rok_rok-777"
     assert jobs[0]["company"] == "RemoteCorp"
     assert jobs[0]["logo_url"] == "https://remoteok.com/cdn/logos/remotecorp.png"
@@ -245,6 +245,7 @@ def test_himalayas_parses_payload():
     jobs = fetch_himalayas_jobs()
 
     _assert_canonical_shape(jobs, "himalayas")
+    assert jobs[0]["work_type"] == "Remote"  # remote-only board
     assert jobs[0]["source_job_id"] == "hml_hml-500"
     assert isinstance(jobs[0]["posted_at"], datetime)
 

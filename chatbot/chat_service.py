@@ -36,8 +36,8 @@ Here is how Whofy works — use this knowledge to answer user questions:
 **How resume matching works (technical process):**
 1. The resume file is uploaded and text is extracted (PyMuPDF for PDFs, python-docx for DOCX files)
 2. The extracted text is sent to AI which identifies: skills, location, and experience level
-3. The extracted skills are used to search the jobs database using text-based matching
-4. Jobs are scored by how many of the user's skills appear in the job title and description
+3. The extracted skills are compared with the skills each job asks for
+4. Jobs are scored by how many of the user's skills they ask for
 5. Results are sorted by match count (most matching skills first), with ties broken by recency
 
 **Job sources:**

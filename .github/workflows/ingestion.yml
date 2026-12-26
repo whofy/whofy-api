@@ -21,7 +21,7 @@ jobs:
         run: uv sync --frozen
       - name: Run API Ingestion
         env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
         run: uv run python ingest_api.py
@@ -36,5 +36,5 @@ jobs:
       - name: Deduplicate Jobs
         if: ${{ !cancelled() }}
         env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: uv run python pipeline/dedupe_jobs.py

@@ -48,7 +48,7 @@ To add a new job source, follow these steps exactly:
 | `listings/run_api.py` | Entry point orchestrating all API fetchers, injects the shared `ProcessPoolExecutor`. |
 | `listings/run_scrapper.py` | Entry point for traditional web scraping sources. |
 | `listings/shared/pipeline.py` | Core MP logic; houses `process_jobs_batch` and small-batch fallback handling. |
-| `listings/shared/storage.py` | MongoDB interactions, deduplication (`save_jobs`), and bulk writes. |
+| `listings/shared/storage.py` | Supabase Postgres writes, deduplication (`save_jobs`), and bulk writes. |
 | `listings/shared/enrich.py` | Regex-heavy, CPU-bound extraction logic (skills, work type, experience). |
 | `listings/greenhouse/fetcher.py` | The reference implementation for an optimized API source fetcher. |
 

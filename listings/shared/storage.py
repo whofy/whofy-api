@@ -1,52 +1,70 @@
+import hashlib
+import json
 import re
-from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from uuid import UUID
 
 import yaml
-from pymongo import UpdateOne
 try:
     from langdetect import detect, LangDetectException, DetectorFactory
     DetectorFactory.seed = 0
 except ImportError:
     pass
 
-from db.mongo import get_client
+from db.postgres import connect
 from listings.shared.retention import RETENTION_DAYS
+from models.job import Job
 
-DB_NAME = "whofy"
-JOBS_COLLECTION = "jobs"
-REJECTIONS_COLLECTION = "ingestion_rejections"
 DEFAULT_SOURCE_CAP = 20000
-
-# Capped collection: auto-drops oldest docs when full. Sized to hold roughly
-# the last 500 rejections. Debugging tool only — safe to lose old rows.
-_REJECTIONS_CAP_BYTES = 5 * 1024 * 1024  # 5 MB
-_REJECTIONS_CAP_DOCS = 500
+_SAVE_BATCH_SIZE = 1000
 
 
-def _log_rejection(db, source: str, job: dict, error: Exception) -> None:
-    """Persist a schema-rejected payload so we can inspect it later. Writes
+def _clean_text(value):
+    """Make text safe for Postgres, which rejects NUL characters and broken
+    Unicode. One such character in one job would fail its whole batch."""
+    if isinstance(value, str):
+        return value.replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
+    if isinstance(value, dict):
+        return {_clean_text(k): _clean_text(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clean_text(v) for v in value]
+    return value
+
+
+def _log_rejections(source: str, rejected: list[tuple[dict, Exception]]) -> None:
+    """Persist schema-rejected payloads so we can inspect them later. Writes
     are best-effort — a logging failure must never break ingestion."""
+    if not rejected:
+        return
     try:
-        db[REJECTIONS_COLLECTION].insert_one({
-            "source": source,
-            "source_job_id": job.get("source_job_id"),
-            "title": job.get("title"),
-            "company": job.get("company"),
-            "error_type": type(error).__name__,
-            "error_message": str(error)[:2000],
-            "raw_payload": job,
-            "rejected_at": datetime.now(timezone.utc),
-        })
+        rows = [
+            (
+                source,
+                _as_text(job.get("source_job_id")),
+                _as_text(job.get("title")),
+                _as_text(job.get("company")),
+                type(error).__name__,
+                _clean_text(str(error)[:2000]),
+                json.dumps(_clean_text(job), default=str),
+            )
+            for job, error in rejected
+        ]
+        with connect() as conn, conn.cursor() as cur:
+            cur.executemany(
+                """
+                insert into public.ingestion_rejections
+                  (source_id, source_job_id, title, company, error_type, error_message, raw_payload)
+                values (%s, %s, %s, %s, %s, %s, %s::jsonb)
+                """,
+                rows,
+            )
     except Exception as log_err:
-        print(f"[{source}] failed to log rejection: {log_err}")
+        print(f"[{source}] failed to log {len(rejected)} rejections: {log_err}")
 
 
-def _fingerprint(source: str, source_job_id: str) -> str:
-    """Source-scoped upsert key — same source's same job → same fingerprint."""
-    raw = f"{source}||{source_job_id}".lower()
-    return re.sub(r"[^a-z0-9|]", "", raw)
+def _as_text(value) -> str | None:
+    return None if value is None else _clean_text(str(value))
 
 
 # Company legal suffixes — stripped when computing canonical_fingerprint so
@@ -57,17 +75,25 @@ _LEGAL_SUFFIXES_RE = re.compile(
 )
 
 
-def _canonical_fingerprint(company: str, title: str, location: str) -> str:
+def _canonical_fingerprint(company: str, title: str, location: str) -> UUID | None:
     """
     Cross-source dedup key. Same real-world job on multiple sources → same fingerprint.
     Consumed by pipeline/dedupe_jobs.py to remove duplicate rows.
+
+    The text is hashed to 16 bytes because it is only ever compared, never read.
+    Returns None when any part has no letters or digits left (a title written
+    entirely in another script, say): too little to call two jobs the same.
     """
     def norm(s: str) -> str:
         s = (s or "").lower()
         s = _LEGAL_SUFFIXES_RE.sub("", s)
         s = re.sub(r"[^a-z0-9]", "", s)
         return s
-    return f"{norm(company)}||{norm(title)}||{norm(location)}"
+    parts = [norm(company), norm(title), norm(location)]
+    if not all(parts):
+        return None
+    # MD5 is fine here: this is a lookup key, not a security feature.
+    return UUID(hashlib.md5("||".join(parts).encode(), usedforsecurity=False).hexdigest())
 
 
 # ── Location canonicalization data loaded from data/locations.yml ──
@@ -86,42 +112,12 @@ STRIP_PATTERNS = [
 
 
 _TOKEN_SPLIT_RE = re.compile(r"[;,]\s*")
-_COMPANY_SORT_LEADING_RE = re.compile(r"^[^0-9A-Za-z]+")
-
-
-def _normalize_company_sort(company: str) -> str:
-    """Sort key for the "Company (A-Z)" order.
-
-    Users expect A-Z to mean letters first, alphabetically, case-insensitive.
-    Raw ASCII sort gets three things wrong:
-
-      1. Leading punctuation ("*Strello Health") lands before real names
-         because "*" (0x2A) < letters.
-      2. Uppercase and lowercase sort into separate blocks ("Zoom" before
-         "apple" because "Z" (0x5A) < "a" (0x61)).
-      3. Digit-starting names ("037 PitchBook", "1-800-flowers") land ahead
-         of "A..." because digits (0x30-0x39) < letters.
-
-    Fixes:
-      - Strip leading non-alphanumerics.
-      - Lowercase so case doesn't fragment the alphabet.
-      - Prefix digit-starting names with "~" (0x7E, after all lowercase
-         letters) so they sort at the end instead of the top.
-    """
-    if not isinstance(company, str):
-        return ""
-    stripped = _COMPANY_SORT_LEADING_RE.sub("", company).strip().lower()
-    if not stripped:
-        return company.strip().lower()
-    if stripped[0].isdigit():
-        return "~" + stripped
-    return stripped
 
 
 def _tokenize_location(location: str) -> list[str]:
     """Split a normalized location string into a searchable token array.
 
-    Powers indexed filtering on /api/matches (see fetch_api/jobs.py). Each
+    Powers indexed filtering on /api/matches (see fetch_api/job_search.py). Each
     piece separated by comma or semicolon becomes one lowercase token:
 
         "Bengaluru, India"                       → ["bengaluru", "india"]
@@ -307,13 +303,8 @@ def save_jobs(jobs: list[dict], source: str, cap: int = DEFAULT_SOURCE_CAP) -> d
         raw_company = job.get("company")
         if isinstance(raw_company, str):
             job["company"] = raw_company.strip()
-        # Sort key that strips leading punctuation so "*Strello Health" lands
-        # under "S" and ". Crane Worldwide Logistics ." lands under "C".
-        # Display still uses the untouched `company`.
-        job["company_sort"] = _normalize_company_sort(job.get("company", ""))
 
     for job in jobs:
-        job["fingerprint"] = _fingerprint(source, job.get("source_job_id", ""))
         # Cross-source dedup key — populated on every save. Same real-world job
         # from multiple sources gets the same value. Cleanup handled by
         # pipeline/dedupe_jobs.py running after ingestion.
@@ -328,53 +319,21 @@ def save_jobs(jobs: list[dict], source: str, cap: int = DEFAULT_SOURCE_CAP) -> d
         jobs = sorted(jobs, key=_posted_sort_key, reverse=True)[:cap]
         capped = True
 
-    client = get_client()
-    db = client[DB_NAME]
-    collection = db[JOBS_COLLECTION]
-
-    # NOTE: there was a "skip jobs already ingested from another source" query
-    # here. It was unreachable by construction — _fingerprint() embeds the
-    # source name in the fingerprint, so {"fingerprint": {"$in": ...},
-    # "source": {"$ne": source}} can never match. It always returned empty
-    # while shipping an $in list of up to `cap` strings to Atlas on every save.
-    # Cross-source dedup is handled properly by canonical_fingerprint +
-    # pipeline/dedupe_jobs.py.
-
-    # Real datetime — NOT `.isoformat()`. Pymongo serializes datetime → BSON
-    # Date; a string would land as BSON String. cleanup_expired_jobs then
-    # does {"last_seen_at": {"$lt": <datetime>}}, and in BSON sort order
-    # every String is less than every Date — so a single stray string field
-    # would make the cleanup match every job in the collection. See
-    # test_datetime_types.py for the guard test that pins this invariant.
     now = datetime.now(timezone.utc)
-
-    from models.job import Job
-    operations = []
-    schema_rejected = 0
+    # Keyed by source_job_id: a source sometimes lists a job twice in one run,
+    # and Postgres refuses to upsert the same row twice in one statement.
+    # The later copy wins.
+    rows: dict[str, dict] = {}
+    rejected: list[tuple[dict, Exception]] = []
     for job in jobs:
-        job["last_seen_at"] = now
-        job["lang_checked"] = True
-
-        if "added_at" not in job:
-            job["added_at"] = now
-
         try:
-            validated_job = Job.model_validate(job).model_dump(by_alias=True)
-        except Exception as e:
-            schema_rejected += 1
-            _log_rejection(db, source, job, e)
-            continue
-
-        added_at_val = validated_job.pop("added_at", now)
-        validated_job.pop("_id", None)
-
-        operations.append(
-            UpdateOne(
-                {"source": source, "source_job_id": validated_job["source_job_id"]},
-                {"$set": validated_job, "$setOnInsert": {"added_at": added_at_val}},
-                upsert=True,
+            valid = Job.model_validate(
+                _clean_text({**job, "source_id": source, "added_at": now, "last_seen_at": now})
             )
-        )
+        except Exception as e:
+            rejected.append((job, e))
+            continue
+        rows[valid.source_job_id] = valid.model_dump(mode="json")
 
     result_info = {
         "source": source,
@@ -384,223 +343,91 @@ def save_jobs(jobs: list[dict], source: str, cap: int = DEFAULT_SOURCE_CAP) -> d
         "total_processed": len(jobs),
         "too_old_skipped": too_old,
         "non_english_skipped": non_english,
-        "schema_rejected": schema_rejected,
+        "schema_rejected": len(rejected),
     }
 
-    if operations:
-        result = collection.bulk_write(operations, ordered=False)
-        result_info["upserted"] = result.upserted_count
-        result_info["modified"] = result.modified_count
+    if rows:
+        to_save = list(rows.values())
+        with connect() as conn:
+            for i in range(0, len(to_save), _SAVE_BATCH_SIZE):
+                batch = to_save[i:i + _SAVE_BATCH_SIZE]
+                inserted, updated = conn.execute(_UPSERT_JOBS, (json.dumps(batch),)).fetchone()
+                conn.commit()
+                result_info["upserted"] += inserted
+                result_info["modified"] += updated
 
-    if schema_rejected > 0:
-        print(f"[{source}] SCHEMA REJECTED: {schema_rejected} jobs")
+    if rejected:
+        print(f"[{source}] SCHEMA REJECTED: {len(rejected)} jobs")
+        _log_rejections(source, rejected)
 
     return result_info
 
 
-def _process_batch(docs):
-    to_delete = []
-    to_mark = []
-    for doc in docs:
-        if _is_non_english(doc):
-            to_delete.append(doc["_id"])
-        else:
-            to_mark.append(doc["_id"])
-    return {"to_delete": to_delete, "to_mark": to_mark}
-
-def cleanup_non_english_jobs() -> int:
-    client = get_client()
-    db = client[DB_NAME]
-    collection = db[JOBS_COLLECTION]
-
-    # save_jobs sets lang_checked=True on every write, so the only rows this
-    # can ever match are legacy docs from before that was true. Check the count
-    # first — once they're drained this is a single cheap query per run instead
-    # of spinning up an 8-process pool to scan for nothing.
-    pending = collection.count_documents({"lang_checked": {"$ne": True}})
-    if pending == 0:
-        return 0
-
-    removed = 0
-    batch_size = 2000
-    batch = []
-
-    with ProcessPoolExecutor(max_workers=8) as executor:
-        futures = []
-        for doc in collection.find({"lang_checked": {"$ne": True}}, {"title": 1, "description": 1}):
-            batch.append(doc)
-            if len(batch) >= batch_size:
-                futures.append(executor.submit(_process_batch, batch))
-                batch = []
-        if batch:
-            futures.append(executor.submit(_process_batch, batch))
-            
-        all_to_delete = []
-        all_to_mark = []
-        for future in futures:
-            res = future.result()
-            all_to_delete.extend(res["to_delete"])
-            all_to_mark.extend(res["to_mark"])
-
-    if all_to_delete:
-        chunk_size = 1000
-        for i in range(0, len(all_to_delete), chunk_size):
-            chunk = all_to_delete[i:i + chunk_size]
-            collection.delete_many({"_id": {"$in": chunk}})
-        removed = len(all_to_delete)
-        
-    if all_to_mark:
-        chunk_size = 1000
-        for i in range(0, len(all_to_mark), chunk_size):
-            chunk = all_to_mark[i:i + chunk_size]
-            collection.update_many({"_id": {"$in": chunk}}, {"$set": {"lang_checked": True}})
-
-    return removed
+# Insert new jobs; refresh the ones we already have. added_at keeps its first
+# value. A job that is listed again is live, so any expired_at is cleared.
+# `xmax = 0` is true only for rows that were just inserted.
+_UPSERT_JOBS = """
+with saved as (
+  insert into public.jobs as j (
+    source_id, source_job_id, canonical_fingerprint, title, company, company_domain,
+    logo_url, location, location_tokens, apply_url, description, work_type,
+    experience_level, required_skills, posted_at, added_at, last_seen_at
+  )
+  select
+    source_id, source_job_id, canonical_fingerprint, title, company, company_domain,
+    logo_url, location, location_tokens, apply_url, description, work_type,
+    experience_level, required_skills, posted_at, added_at, last_seen_at
+  from jsonb_to_recordset(%s::jsonb) as r (
+    source_id text, source_job_id text, canonical_fingerprint uuid, title text,
+    company text, company_domain text, logo_url text, location text,
+    location_tokens text[], apply_url text, description text, work_type text,
+    experience_level text, required_skills text[], posted_at timestamptz,
+    added_at timestamptz, last_seen_at timestamptz
+  )
+  on conflict (source_id, source_job_id) do update set
+    canonical_fingerprint = excluded.canonical_fingerprint,
+    title                 = excluded.title,
+    company               = excluded.company,
+    company_domain        = excluded.company_domain,
+    logo_url              = excluded.logo_url,
+    location              = excluded.location,
+    location_tokens       = excluded.location_tokens,
+    apply_url             = excluded.apply_url,
+    description           = excluded.description,
+    work_type             = excluded.work_type,
+    experience_level      = excluded.experience_level,
+    required_skills       = excluded.required_skills,
+    posted_at             = excluded.posted_at,
+    last_seen_at          = excluded.last_seen_at,
+    expired_at            = null
+  returning (xmax = 0) as inserted
+)
+select count(*) filter (where inserted), count(*) filter (where not inserted) from saved
+"""
 
 
-def cleanup_expired_jobs(expiry_days: int = RETENTION_DAYS) -> int:
-    """Delete jobs on two conditions (whichever matches):
-      1. `last_seen_at < cutoff` — source removed the posting >expiry_days ago.
-      2. `posted_at < cutoff` — job was originally posted >expiry_days ago.
-
-    #2 is critical for staying on Atlas free tier. Without it, jobs still
-    live on their source keep bumping `last_seen_at` and never age out,
-    which lets the DB grow to the retention floor of every source combined.
-    With #2, the DB is bounded to "jobs posted in the last N days" regardless
-    of how long the source keeps the listing open.
-
-    Jobs without a `posted_at` (some Lever postings) are only affected by
-    condition #1."""
-    client = get_client()
-    db = client[DB_NAME]
-    collection = db[JOBS_COLLECTION]
-
-    cutoff = datetime.now(timezone.utc) - timedelta(days=expiry_days)
-    result = collection.delete_many({
-        "$or": [
-            {"last_seen_at": {"$lt": cutoff}},
-            {"posted_at":    {"$lt": cutoff}},
-        ]
-    })
-    return result.deleted_count
+def check_database() -> None:
+    """Fail before fetching anything if the database is unreachable or empty of
+    tables. The tables themselves come from supabase/migrations."""
+    with connect() as conn:
+        conn.execute("select 1 from public.job_sources limit 1")
+    print("Database ready.")
 
 
-# Fields covered by the `$text` index powering /api/search and the skill
-# ranking in /api/matches.
-#
-# `description` used to be in here. It cost 253 MB of a 283 MB index budget —
-# 3.5x the size of the entire jobs collection — because a text index stores an
-# entry per meaningful word, and job descriptions are long. It bought very
-# little: /api/search already discards any hit that only matched the
-# description ("Description-only hits are noise"), so most of what that index
-# produced was candidates the very next stage threw away.
-#
-# `required_skills` covers the same ground at a fraction of the size: it's the
-# skill vocabulary already extracted from the title and description at ingest.
-TEXT_INDEX_FIELDS = ("title", "required_skills")
-
-
-def _existing_text_index(collection):
-    """Return (name, {fields}) for the collection's text index, or None.
-
-    A text index reports its covered fields in `weights`, not in `key` — `key`
-    is always {_fts: 'text', _ftsx: 1}.
-    """
-    for idx in collection.list_indexes():
-        weights = idx.get("weights")
-        if weights:
-            return idx["name"], set(weights.keys())
-    return None
-
-
-def _ensure_text_index(collection) -> None:
-    """Create the text index, replacing it if it covers the wrong fields.
-
-    MongoDB allows only ONE text index per collection, so there is no way to
-    build the replacement alongside the old one and swap atomically. The drop
-    has to come first, which leaves a window — however brief — where `$text`
-    queries fail with "text index required for $text query". Both /api/search
-    and the skill branch of /api/matches error during that window.
-
-    That window is why this runs from ensure_indexes at the start of
-    ingestion (00:00 UTC) rather than on API startup.
-    """
-    desired = set(TEXT_INDEX_FIELDS)
-    existing = _existing_text_index(collection)
-
-    if existing and existing[1] == desired:
-        return
-
-    if existing:
-        name, fields = existing
-        print(
-            f"Text index '{name}' covers {sorted(fields)}, expected {sorted(desired)} — "
-            f"replacing. $text queries will fail until the new index is built."
-        )
-        collection.drop_index(name)
-
-    collection.create_index([(f, "text") for f in TEXT_INDEX_FIELDS])
-    print(f"Text index created on {sorted(desired)}.")
-
-
-def ensure_indexes():
-    client = get_client()
-    db = client[DB_NAME]
-    collection = db[JOBS_COLLECTION]
-
-    collection.create_index([("source", 1), ("source_job_id", 1)], unique=True)
-    collection.create_index([("posted_at", -1), ("_id", 1)])
-    collection.create_index([("last_seen_at", -1)])
-    collection.create_index([("added_at", -1)])
-    _ensure_text_index(collection)
-    collection.create_index([("work_type", 1)])
-    collection.create_index([("experience_level", 1)])
-    # Location and source filters used to COLLSCAN the whole jobs collection
-    # on every hit — location auto-applies from the user's resume, so it's on
-    # the hot path for nearly every session. Multikey index on the token
-    # array powers indexed $all lookups (see _tokenize_location).
-    collection.create_index([("location_tokens", 1)])
-    collection.create_index([("source", 1)])
-    # Supports the server-side "Company (A–Z)" sort on /api/matches and
-    # /api/search. Without this, sorting by company COLLSCANs the whole
-    # jobs collection on every page click.
-    # NOTE: a plain ("company", 1) index used to live here. The A-Z sort moved
-    # to `company_sort` (which strips leading punctuation), leaving the old one
-    # unread — confirmed by $indexStats: 0 accesses, 2.4 MB, updated on every
-    # write. Dropped by pipeline/migrate_text_index.py.
-    collection.create_index([("company_sort", 1), ("_id", 1)])
-    collection.create_index("canonical_fingerprint")  # for cross-source dedup grouping
-
-    saved_jobs_col = db["saved_jobs"]
-    saved_jobs_col.create_index([("user_id", 1), ("job_id", 1)], unique=True)
-    saved_jobs_col.create_index([("user_id", 1), ("saved_at", -1)])
-
-    # Capped rejections collection — first run creates it, later runs are no-ops.
-    if REJECTIONS_COLLECTION not in db.list_collection_names():
-        try:
-            db.create_collection(
-                REJECTIONS_COLLECTION,
-                capped=True,
-                size=_REJECTIONS_CAP_BYTES,
-                max=_REJECTIONS_CAP_DOCS,
-            )
-        except Exception as e:
-            print(f"Could not create capped {REJECTIONS_COLLECTION}: {e}")
-    db[REJECTIONS_COLLECTION].create_index([("rejected_at", -1)])
-    db[REJECTIONS_COLLECTION].create_index([("source", 1), ("rejected_at", -1)])
-
-    print("Indexes ensured.")
+def cleanup_old_data() -> dict:
+    """Delete jobs older than RETENTION_DAYS (by last_seen_at or posted_at) and
+    trim old rejections. Jobs somebody saved are kept and marked expired.
+    The rules live in public.cleanup_old_data(), in supabase/migrations."""
+    with connect() as conn:
+        return conn.execute("select public.cleanup_old_data(%s)", (RETENTION_DAYS,)).fetchone()[0]
 
 
 def get_collection_stats() -> dict:
-    client = get_client()
-    db = client[DB_NAME]
-    collection = db[JOBS_COLLECTION]
-
-    total = collection.count_documents({})
-    pipeline = [{"$group": {"_id": "$source", "count": {"$sum": 1}}}]
-    per_source = {doc["_id"]: doc["count"] for doc in collection.aggregate(pipeline)}
-    return {"total_jobs": total, "per_source": per_source}
+    with connect() as conn:
+        per_source = dict(
+            conn.execute("select source_id, count(*) from public.jobs group by source_id").fetchall()
+        )
+    return {"total_jobs": sum(per_source.values()), "per_source": per_source}
 
 
 if __name__ == "__main__":

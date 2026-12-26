@@ -102,6 +102,8 @@ def fetch_himalayas_jobs() -> list[dict]:
                 "company": job.get("companyName", ""),
                 "company_domain": "",
                 "location": location,
+                # Remote-only board. `location` is where applicants may live, not an office.
+                "work_type": "Remote",
                 "raw_description": raw_desc,
                 "apply_url": job.get("applicationLink", ""),
                 "posted_at": _posted_at(job),

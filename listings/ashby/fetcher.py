@@ -90,7 +90,7 @@ def main(mp_executor=None):
         result = save_jobs(accepted_jobs, source="ashby")
         result["tech_filtered"] = tech_filtered
         result["non_english_skipped"] = lang_filtered
-        print(f"Saved to MongoDB: {result}")
+        print(f"Saved to database: {result}")
     else:
         print("No jobs to save.")
 

@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from config.settings import settings
+from db.postgres import close_pool, fetch_one
 
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -19,8 +21,7 @@ from chatbot.router import router as chat_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     yield
-    from db.mongo import get_async_client
-    get_async_client().close()
+    close_pool()
 
 
 app = FastAPI(title="Whofy API", lifespan=lifespan)
@@ -55,30 +56,29 @@ def health():
 
 @app.get("/api/ready")
 @limiter.limit("10/minute")
-async def ready(request: Request):
+def ready(request: Request):
     """Readiness probe: pings each critical dependency and reports which
     ones are reachable. Returns 200 when all dependencies are up, 503 when
     any check fails so uptime tooling and deployment platforms can react."""
     checks: dict[str, str] = {}
 
+    # Public endpoint: report only the kind of error, since the full message can
+    # contain the database's address and user name.
     try:
-        from db.mongo import get_async_client
-        await get_async_client().admin.command("ping")
-        checks["mongodb"] = "ok"
+        fetch_one("select 1")
+        checks["database"] = "ok"
     except Exception as e:
-        checks["mongodb"] = f"fail: {type(e).__name__}: {e}"
+        checks["database"] = f"fail: {type(e).__name__}"
 
     try:
-        import httpx
         jwks_url = settings.supabase_jwks_url
         if not jwks_url:
             checks["supabase_auth"] = "fail: SUPABASE_URL not configured"
         else:
-            async with httpx.AsyncClient(timeout=10) as client:
-                resp = await client.get(jwks_url)
+            resp = httpx.get(jwks_url, timeout=10)
             checks["supabase_auth"] = "ok" if resp.status_code == 200 else f"fail: status {resp.status_code}"
     except Exception as e:
-        checks["supabase_auth"] = f"fail: {type(e).__name__}: {e}"
+        checks["supabase_auth"] = f"fail: {type(e).__name__}"
 
     all_ok = all(v == "ok" for v in checks.values())
     body = {"status": "ready" if all_ok else "not_ready", "checks": checks}

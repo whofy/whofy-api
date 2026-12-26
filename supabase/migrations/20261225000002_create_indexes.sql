@@ -7,17 +7,15 @@
 -- "Newest" sort and the Date posted filter. id breaks ties so pages never repeat a job.
 create index jobs_posted_at_idx on public.jobs (posted_at desc nulls last, id);
 
--- Search box and skill matching.
+-- Resume matching: jobs that need any of the user's skills.
+create index jobs_required_skills_idx on public.jobs using gin (required_skills);
+
+-- Search box.
 create index jobs_search_vector_idx on public.jobs using gin (search_vector);
 
 -- Location filter.
 create index jobs_location_tokens_idx on public.jobs using gin (location_tokens);
 
--- Finding the same job on two sources.
-create index jobs_canonical_fingerprint_idx on public.jobs (canonical_fingerprint);
-
--- A user's saved list, newest first.
-create index saved_jobs_user_saved_at_idx on public.saved_jobs (user_id, saved_at desc);
-
 -- "Has anyone saved this job?", asked by the daily cleanup.
+-- (A user's own saved list already uses the unique (user_id, job_id) index.)
 create index saved_jobs_job_id_idx on public.saved_jobs (job_id);

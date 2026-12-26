@@ -89,7 +89,7 @@ def main(mp_executor=None):
         result["tech_filtered"] = tech_filtered
         result["non_english_skipped"] = lang_filtered
         t_save = time.time()
-        print(f"Saved to MongoDB: {result}")
+        print(f"Saved to database: {result}")
         print(f"Save jobs total time: {t_save - t_filter:.2f}s")
         print(f"TOTAL RUN TIME: {t_save - t_start:.2f}s")
     else:

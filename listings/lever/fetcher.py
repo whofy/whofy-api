@@ -64,7 +64,6 @@ def fetch_lever_jobs(company: dict) -> list[dict]:
             "detection_text": detection_text,
             "apply_url": job.get("hostedUrl", ""),
             "posted_at": None,
-            "data_quality_flags": ["missing_posted_at"],
             "work_type": workplace_type,
         })
 
@@ -103,7 +102,7 @@ def main(mp_executor=None):
         result = save_jobs(accepted_jobs, source="lever")
         result["tech_filtered"] = tech_filtered
         result["non_english_skipped"] = lang_filtered
-        print(f"Saved to MongoDB: {result}")
+        print(f"Saved to database: {result}")
     else:
         print("No jobs to save.")
 

@@ -7,7 +7,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV_FILE = os.path.join(PROJECT_ROOT, ".env")
 
 class Settings(BaseSettings):
-    mongodb_uri: Optional[str] = None
+    # Supabase Postgres (Session pooler connection string).
+    database_url: Optional[str] = None
     cors_origins: str = "http://localhost:5173"
     groq_chatbot_api_key: Optional[str] = None
     groq_resume_parser_api_key: Optional[str] = None

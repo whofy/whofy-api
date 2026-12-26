@@ -62,10 +62,10 @@ def _raw_job(location):
     }
 
 
-def test_save_jobs_writes_location_tokens_on_every_doc(mock_sync_db):
+def test_save_jobs_writes_location_tokens_on_every_doc(pg):
     save_jobs([_raw_job("Bengaluru, India"), _raw_job("Remote")], source="greenhouse")
 
-    docs = list(mock_sync_db.jobs.find({}, {"location_tokens": 1, "location": 1}))
+    docs = pg.execute("select location, location_tokens from public.jobs").fetchall()
     assert len(docs) == 2
     for doc in docs:
         assert isinstance(doc.get("location_tokens"), list), (
@@ -76,13 +76,7 @@ def test_save_jobs_writes_location_tokens_on_every_doc(mock_sync_db):
         assert len(doc["location_tokens"]) > 0
 
 
-def test_index_declaration_uses_correct_field(mock_sync_db):
-    """Guard: ensure_indexes declares an index on location_tokens. Without
-    it, the $all query goes back to a full-collection scan."""
-    from listings.shared.storage import ensure_indexes
-    ensure_indexes()
-
-    indexes = mock_sync_db.jobs.index_information()
-    indexed_fields = {k for idx in indexes.values() for k, _ in idx["key"]}
-    assert "location_tokens" in indexed_fields, "missing index — filter will COLLSCAN"
-    assert "source" in indexed_fields, "missing index — source filter will COLLSCAN"
+def test_location_filter_has_an_index(pg):
+    """Without it, every location filter reads the whole table."""
+    rows = pg.execute("select indexdef from pg_indexes where tablename = 'jobs'").fetchall()
+    assert any("gin (location_tokens)" in r["indexdef"] for r in rows)

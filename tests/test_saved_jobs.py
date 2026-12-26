@@ -1,153 +1,128 @@
 """
 Tests for the saved-jobs endpoints in fetch_api/saved_jobs.py.
 
-Guards against regressions of the fixes applied on 2026-08-11:
-  - F-06 — ObjectId validation returns 400 (not 500) for malformed IDs
-  - F-07 — atomic upsert prevents duplicate saves for (user_id, job_id)
-  - F-08 — GET returns {jobs, total, skip, limit} envelope; expired-branch `id` is a string
-  - N-18 — PyObjectId serializer keeps `job_id` as ObjectId in Mongo so DELETE actually matches
+Guards:
+  - malformed IDs give 400, not 500
+  - saving the same job twice keeps one row
+  - the list is an envelope: {jobs, total, skip, limit}
+  - a job that expired stays in the list, marked expired, and can be removed
+  - one user never sees or removes another user's saves
 """
+from uuid import uuid4
 
-from bson import ObjectId
+import pytest
 
-
-# ─────────────────────────────────────────────────────────────
-# POST /api/saved-jobs — save a job
-# ─────────────────────────────────────────────────────────────
-
-async def test_save_new_job_returns_saved_status(client, mock_async_db, seed_job, auth_headers):
-    job = await seed_job()
-    r = client.post("/api/saved-jobs", json={"job_id": str(job["_id"])}, headers=auth_headers)
-    assert r.status_code == 200
-    assert r.json() == {"status": "saved"}
-    assert await mock_async_db.saved_jobs.count_documents({}) == 1
+OTHER_USER = "22222222-2222-2222-2222-222222222222"
 
 
-async def test_save_already_saved_returns_already_saved(client, mock_async_db, seed_job, auth_headers):
-    """F-07 regression guard — saving the same job twice must NOT create a duplicate row."""
-    job = await seed_job()
-    body = {"job_id": str(job["_id"])}
-    r1 = client.post("/api/saved-jobs", json=body, headers=auth_headers)
-    r2 = client.post("/api/saved-jobs", json=body, headers=auth_headers)
-    assert r1.json()["status"] == "saved"
-    assert r2.json()["status"] == "already_saved"
-    assert await mock_async_db.saved_jobs.count_documents({}) == 1
+@pytest.fixture(autouse=True)
+def _account(add_user):
+    add_user()
 
 
-def test_save_invalid_objectid_returns_400_not_500(client, auth_headers):
-    """F-06 regression guard — malformed IDs must be 400, not 500."""
-    r = client.post("/api/saved-jobs", json={"job_id": "not-a-valid-id"}, headers=auth_headers)
-    assert r.status_code == 400
-    assert "Invalid job ID" in r.json()["detail"]
+@pytest.fixture
+def save(client, auth_headers):
+    return lambda job_id: client.post("/api/saved-jobs", json={"job_id": job_id}, headers=auth_headers)
 
 
-def test_save_nonexistent_job_returns_404(client, auth_headers):
-    """Valid ObjectId shape but no such document in the jobs collection."""
-    fake_id = str(ObjectId())
-    r = client.post("/api/saved-jobs", json={"job_id": fake_id}, headers=auth_headers)
-    assert r.status_code == 404
-    assert "Job not found" in r.json()["detail"]
+def _count(pg):
+    return pg.execute("select count(*) as n from public.saved_jobs").fetchone()["n"]
 
 
-# ─────────────────────────────────────────────────────────────
-# DELETE /api/saved-jobs/{job_id} — unsave
-# ─────────────────────────────────────────────────────────────
+def test_saving_twice_keeps_one_row(pg, save, seed_job):
+    job_id = seed_job()
+    assert save(job_id).json() == {"status": "saved"}
+    assert save(job_id).json() == {"status": "already_saved"}
+    assert _count(pg) == 1
 
-async def test_unsave_removes_from_db(client, mock_async_db, seed_job, auth_headers):
-    """
-    N-18 regression guard — after saving then unsaving, the DB row must be gone.
-    The old PyObjectId serializer stored job_id as a string, so the DELETE
-    query never matched. This test would have caught that immediately.
-    """
-    job = await seed_job()
-    job_id = str(job["_id"])
-    client.post("/api/saved-jobs", json={"job_id": job_id}, headers=auth_headers)
-    assert await mock_async_db.saved_jobs.count_documents({}) == 1
 
+def test_save_bad_or_unknown_job(save):
+    bad = save("not-a-valid-id")
+    assert (bad.status_code, bad.json()["detail"]) == (400, "Invalid job ID")
+    assert save("66f0c0ffee0123456789abcd").status_code == 400  # an old MongoDB id
+    assert save(str(uuid4())).status_code == 404
+
+
+def test_save_after_the_account_was_deleted(pg, save, seed_job):
+    job_id = seed_job()
+    pg.execute("delete from auth.users")
+    assert save(job_id).status_code == 401
+
+
+def test_unsave(client, pg, save, seed_job, auth_headers):
+    job_id = seed_job()
+    save(job_id)
     r = client.delete(f"/api/saved-jobs/{job_id}", headers=auth_headers)
-    assert r.status_code == 200
-    assert r.json() == {"status": "removed"}
-    assert await mock_async_db.saved_jobs.count_documents({}) == 0
+    assert (r.status_code, r.json()) == (200, {"status": "removed"})
+    assert _count(pg) == 0
+    assert client.delete(f"/api/saved-jobs/{job_id}", headers=auth_headers).status_code == 404
+    assert client.delete("/api/saved-jobs/not-a-valid-id", headers=auth_headers).status_code == 400
 
 
-def test_unsave_invalid_objectid_returns_400_not_500(client, auth_headers):
-    """F-06 regression guard."""
-    r = client.delete("/api/saved-jobs/not-a-valid-id", headers=auth_headers)
-    assert r.status_code == 400
-    assert "Invalid job ID" in r.json()["detail"]
-
-
-def test_unsave_nonexistent_returns_404(client, auth_headers):
-    r = client.delete(f"/api/saved-jobs/{ObjectId()}", headers=auth_headers)
-    assert r.status_code == 404
-
-
-# ─────────────────────────────────────────────────────────────
-# GET /api/saved-jobs — list with pagination
-# ─────────────────────────────────────────────────────────────
-
-def test_list_returns_envelope_shape(client, auth_headers):
-    """F-08 regression guard — response must be {jobs, total, skip, limit}, not a bare list."""
+def test_empty_list_shape(client, auth_headers):
     r = client.get("/api/saved-jobs", headers=auth_headers)
-    assert r.status_code == 200
-    body = r.json()
-    assert set(body.keys()) == {"jobs", "total", "skip", "limit"}
-    assert body == {"jobs": [], "total": 0, "skip": 0, "limit": 50}
+    assert r.json() == {"jobs": [], "total": 0, "skip": 0, "limit": 50}
 
 
-async def test_list_pagination_skip_limit(client, mock_async_db, seed_job, auth_headers):
-    """skip and limit query params should correctly slice results."""
-    for i in range(5):
-        job = await seed_job(_id=ObjectId(), source_job_id=f"gh_test_{i}")
-        client.post("/api/saved-jobs", json={"job_id": str(job["_id"])}, headers=auth_headers)
-
-    r = client.get("/api/saved-jobs?skip=1&limit=2", headers=auth_headers)
-    assert r.status_code == 200
-    body = r.json()
-    assert body["total"] == 5
-    assert body["skip"] == 1
-    assert body["limit"] == 2
-    assert len(body["jobs"]) == 2
+def test_list_is_newest_first_and_paged(client, save, seed_job, auth_headers):
+    ids = [seed_job() for _ in range(5)]
+    for job_id in ids:
+        save(job_id)
+    body = client.get("/api/saved-jobs?skip=1&limit=2", headers=auth_headers).json()
+    assert (body["total"], body["skip"], body["limit"]) == (5, 1, 2)
+    assert [j["id"] for j in body["jobs"]] == [ids[3], ids[2]]
+    assert set(client.get("/api/saved-jobs/ids", headers=auth_headers).json()) == set(ids)
 
 
-async def test_list_returns_live_job_data(client, mock_async_db, seed_job, auth_headers):
-    """A saved job whose parent is still in the jobs collection must return full fields."""
-    job = await seed_job(title="Backend Engineer", company="TestCo")
-    client.post("/api/saved-jobs", json={"job_id": str(job["_id"])}, headers=auth_headers)
-    r = client.get("/api/saved-jobs", headers=auth_headers)
-    body = r.json()
-    assert len(body["jobs"]) == 1
-    entry = body["jobs"][0]
-    assert entry["title"] == "Backend Engineer"
-    assert entry["company"] == "TestCo"
-    assert entry["expired"] is False
+def test_expired_job_stays_listed_and_can_be_removed(client, pg, save, seed_job, auth_headers):
+    live, old = seed_job(title="Live"), seed_job(title="Old")
+    save(live)
+    save(old)
+    pg.execute("update public.jobs set expired_at = now() where id = %s", (old,))
+    jobs = client.get("/api/saved-jobs", headers=auth_headers).json()["jobs"]
+    assert {j["title"]: j["expired"] for j in jobs} == {"Live": False, "Old": True}
+    assert client.delete(f"/api/saved-jobs/{old}", headers=auth_headers).status_code == 200
 
 
-async def test_expired_saved_job_id_is_string_not_objectid(client, mock_async_db, seed_job, auth_headers):
-    """
-    F-08 + N-18 regression guard — when the underlying job has been deleted, the
-    returned `id` field must be a JSON string, not a raw ObjectId that leaks type
-    through the serializer.
-    """
-    job = await seed_job()
-    job_id = job["_id"]
-    client.post("/api/saved-jobs", json={"job_id": str(job_id)}, headers=auth_headers)
-    await mock_async_db.jobs.delete_one({"_id": job_id})  # simulate expiry
+def test_users_cannot_touch_each_others_saves(client, pg, add_user, seed_job, auth_headers):
+    job_id = seed_job()
+    add_user(OTHER_USER, "other@example.com")
+    pg.execute("insert into public.saved_jobs (user_id, job_id) values (%s, %s)", (OTHER_USER, job_id))
+    assert client.get("/api/saved-jobs", headers=auth_headers).json()["total"] == 0
+    assert client.get("/api/saved-jobs/ids", headers=auth_headers).json() == []
+    assert client.delete(f"/api/saved-jobs/{job_id}", headers=auth_headers).status_code == 404
+    assert _count(pg) == 1
 
-    r = client.get("/api/saved-jobs", headers=auth_headers)
-    body = r.json()
-    assert len(body["jobs"]) == 1
-    entry = body["jobs"][0]
-    assert entry["expired"] is True
-    assert isinstance(entry["id"], str)
-    assert entry["id"] == str(job_id)
-
-
-# ─────────────────────────────────────────────────────────────
-# Cross-cutting — auth requirement
-# ─────────────────────────────────────────────────────────────
 
 def test_saved_jobs_requires_auth(unauth_client):
-    """Missing Authorization header should return 401 before hitting any route logic."""
-    r = unauth_client.get("/api/saved-jobs")
-    assert r.status_code == 401
+    assert unauth_client.get("/api/saved-jobs").status_code == 401
+
+
+# ── Account deletion ─────────────────────────────────────────────────────────
+
+def _fake_supabase(monkeypatch, status, on_delete=lambda: None):
+    import httpx
+    from config.settings import settings
+
+    monkeypatch.setattr(settings, "supabase_url", "https://project.test")
+    monkeypatch.setattr(settings, "supabase_service_role_key", "key")
+
+    def _delete(url, **kwargs):
+        on_delete()
+        return httpx.Response(status)
+    monkeypatch.setattr("fetch_api.account.httpx.delete", _delete)
+
+
+def test_deleting_the_account_removes_saved_jobs(client, pg, save, seed_job, auth_headers, monkeypatch):
+    save(seed_job())
+    _fake_supabase(monkeypatch, 200, lambda: pg.execute("delete from auth.users"))
+    assert client.delete("/api/account", headers=auth_headers).json() == {"status": "deleted"}
+    assert _count(pg) == 0
+    assert pg.execute("select * from public.users").fetchall() == []
+
+
+def test_failed_account_deletion_keeps_saved_jobs(client, pg, save, seed_job, auth_headers, monkeypatch):
+    save(seed_job())
+    _fake_supabase(monkeypatch, 500)
+    assert client.delete("/api/account", headers=auth_headers).status_code == 502
+    assert _count(pg) == 1

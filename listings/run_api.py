@@ -11,7 +11,7 @@ from listings.adzuna.fetcher import main as adzuna_main
 from listings.remoteok.fetcher import main as remoteok_main
 from listings.ashby.fetcher import main as ashby_main
 from listings.himalayas.fetcher import main as himalayas_main
-from listings.shared.storage import cleanup_expired_jobs, cleanup_non_english_jobs, ensure_indexes, get_collection_stats
+from listings.shared.storage import check_database, cleanup_old_data, get_collection_stats
 
 # Monkey-patch ThreadPoolExecutor to propagate ContextVars to inner worker threads
 _original_submit = ThreadPoolExecutor.submit
@@ -84,7 +84,7 @@ def run_ingestion():
     print(f"Whofy Job Ingestion (API) — {ts}")
     print(f"{'='*60}\n")
 
-    ensure_indexes()
+    check_database()
 
     sources = [
         ("Greenhouse", greenhouse_main, True),
@@ -133,7 +133,7 @@ def run_ingestion():
     # deleted. But deletion requires RETENTION_DAYS of consecutive staleness —
     # a single failed run can't delete anything. Meanwhile skipping cleanup let
     # the collection grow unbounded, which is exactly what cleanup exists to
-    # prevent (Atlas free-tier budget). One flaky board out of 169 should not
+    # prevent (the free-tier storage budget). One flaky board out of 169 should not
     # switch off retention.
     #
     # We still skip when EVERY source failed: that signals something systemic
@@ -143,10 +143,10 @@ def run_ingestion():
         print("\nAll sources failed — skipping cleanup (systemic failure, not a flaky source).")
     else:
         print(f"\n--- Cleanup ---")
-        deleted = cleanup_expired_jobs()
-        print(f"Expired jobs removed: {deleted}")
-        non_eng = cleanup_non_english_jobs()
-        print(f"Non-English jobs removed: {non_eng}")
+        cleaned = cleanup_old_data()
+        print(f"Expired jobs removed: {cleaned['deleted']}")
+        print(f"Expired but saved by someone, kept: {cleaned['expired']}")
+        print(f"Old rejections removed: {cleaned['rejections_deleted']}")
 
     print(f"\n--- Stats ---")
     stats = get_collection_stats()

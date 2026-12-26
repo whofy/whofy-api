@@ -7,7 +7,6 @@ Guards:
   - Each endpoint has its own cache slot.
 """
 import time
-from datetime import datetime, timezone
 
 import pytest
 
@@ -20,66 +19,45 @@ def _clear_cache():
     jobs_mod._DROPDOWN_CACHE.clear()
 
 
-async def _seed_job(db, company="Acme", location="Bengaluru, India", source="src"):
-    now = datetime.now(timezone.utc)
-    await db.jobs.insert_one({
-        "source": source,
-        "source_job_id": f"j_{company}_{location}_{source}",
-        "title": "Engineer",
-        "company": company,
-        "location": location,
-        "apply_url": "https://x.com",
-        "fingerprint": f"fp_{company}_{location}_{source}",
-        "posted_at": now,
-        "added_at": now,
-        "last_seen_at": now,
-        "description": "desc",
-    })
-
-
-@pytest.mark.asyncio
-async def test_locations_second_call_returns_cached(client, mock_async_db):
-    await _seed_job(mock_async_db, location="Bengaluru, India")
+def test_locations_second_call_returns_cached(client, seed_job):
+    seed_job(location="Bengaluru, India")
     r1 = client.get("/api/locations").json()
     assert "Bengaluru, India" in r1
 
-    await _seed_job(mock_async_db, location="Mumbai, India", source="s2")
+    seed_job(location="Mumbai, India")
     r2 = client.get("/api/locations").json()
     assert "Mumbai, India" not in r2, "cache miss: fresh location leaked through"
 
 
-@pytest.mark.asyncio
-async def test_sources_second_call_returns_cached(client, mock_async_db):
-    await _seed_job(mock_async_db, source="greenhouse")
+def test_sources_second_call_returns_cached(client, seed_job):
+    seed_job(source_id="greenhouse")
     r1 = client.get("/api/sources").json()
     assert r1 == ["greenhouse"]
 
-    await _seed_job(mock_async_db, source="lever")
+    seed_job(source_id="lever")
     r2 = client.get("/api/sources").json()
     assert r2 == ["greenhouse"], f"expected stale, got {r2}"
 
 
-@pytest.mark.asyncio
-async def test_cache_expires_after_ttl_and_returns_fresh_data(client, mock_async_db, monkeypatch):
+def test_cache_expires_after_ttl_and_returns_fresh_data(client, seed_job, monkeypatch):
     from fetch_api import jobs as jobs_mod
     monkeypatch.setattr(jobs_mod, "_DROPDOWN_TTL_SECONDS", 0)
 
-    await _seed_job(mock_async_db, source="greenhouse")
+    seed_job(source_id="greenhouse")
     client.get("/api/sources")
 
-    await _seed_job(mock_async_db, source="lever")
+    seed_job(source_id="lever")
     time.sleep(0.01)
 
     r2 = client.get("/api/sources").json()
     assert "lever" in r2, f"TTL=0 should force refetch, got {r2}"
 
 
-@pytest.mark.asyncio
-async def test_endpoints_have_isolated_cache_slots(client, mock_async_db):
+def test_endpoints_have_isolated_cache_slots(client, seed_job):
     """Calling one endpoint must not populate another's slot."""
     from fetch_api import jobs as jobs_mod
 
-    await _seed_job(mock_async_db, source="greenhouse")
+    seed_job(source_id="greenhouse")
     client.get("/api/sources")
 
     assert "sources" in jobs_mod._DROPDOWN_CACHE

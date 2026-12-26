@@ -5,70 +5,83 @@ Every test that needs a DB, auth, or an API client should pull the fixtures
 from here rather than building them inline.
 
 Key design notes:
-  - `get_async_db` is imported into fetch_api routers at module load time
-    (`from db.mongo import get_async_db`), so monkeypatching `db.mongo`
-    alone doesn't reach the routers. We patch at every known import site.
   - FastAPI `Depends(get_current_user)` captures the function reference at
     router-definition time, so monkeypatching the module attribute is
     ineffective for that path. We use `app.dependency_overrides` instead.
-  - `mongomock` shares state across `MongoClient()` instances by default;
-    we explicitly drop the `whofy` database after each test.
+  - Nothing is mocked below the API: `pg` is a real, throwaway Postgres built
+    from supabase/migrations, and the app talks to it like it does to Supabase.
 """
+from pathlib import Path
+
+import pgserver
+import psycopg
 import pytest
-from bson import ObjectId
+from psycopg.rows import dict_row
 from datetime import datetime, timezone
 from fastapi.testclient import TestClient
-from mongomock_motor import AsyncMongoMockClient
-from mongomock import MongoClient as MongoMockClient
 
 
-# Modules that import get_async_db by name — must be patched at each site.
-_ASYNC_DB_IMPORT_SITES = ["fetch_api.jobs", "fetch_api.saved_jobs"]
-_SYNC_DB_IMPORT_SITES = []  # extend as needed for ingestion tests
+from db.postgres import close_pool
+from listings.shared.storage import _tokenize_location
 
-TEST_USER_ID = "test_user_123"
+_MIGRATIONS = Path(__file__).parent.parent / "supabase" / "migrations"
+
+TEST_USER_ID = "11111111-1111-1111-1111-111111111111"
 
 
 # ─────────────────────────────────────────────────────────────
-# Database fixtures — one fresh in-memory Mongo per test
+# Database fixtures — one real Postgres, emptied before each test
 # ─────────────────────────────────────────────────────────────
 
+# What Supabase provides before our migrations run: its login table and the
+# roles that the browser and the server use.
+_SUPABASE_STUB = """
+create role anon;
+create role authenticated;
+create role service_role bypassrls;
+create schema auth;
+create table auth.users (
+  id uuid primary key, email text, raw_user_meta_data jsonb,
+  raw_app_meta_data jsonb, created_at timestamptz default now()
+);
+create function auth.uid() returns uuid language sql stable as 'select null::uuid';
+"""
+
+
+@pytest.fixture(scope="session")
+def _postgres_url(tmp_path_factory):
+    """A real, throwaway Postgres on this machine, built from the same SQL
+    files that built the Supabase tables. Started once per test run."""
+    server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="stop")
+    url = server.get_uri()
+    with psycopg.connect(url) as conn:
+        conn.execute(_SUPABASE_STUB)
+        for path in sorted(_MIGRATIONS.glob("*.sql")):
+            conn.execute(path.read_text(encoding="utf-8"))
+    yield url
+    server.cleanup()
+
+
 @pytest.fixture
-def mock_async_db(monkeypatch):
-    """Fresh mongomock-motor DB, wired into every module that uses get_async_db."""
-    client = AsyncMongoMockClient()
-    db = client["whofy"]
-
-    def _get_db():
-        return db
-
-    def _get_client():
-        return client
-
-    monkeypatch.setattr("db.mongo.get_async_client", _get_client)
-    monkeypatch.setattr("db.mongo.get_async_db", _get_db)
-    for mod_path in _ASYNC_DB_IMPORT_SITES:
-        monkeypatch.setattr(f"{mod_path}.get_async_db", _get_db, raising=False)
-
-    yield db
-    # AsyncMongoMockClient() creates fresh state per instance — no explicit cleanup needed.
+def pg(_postgres_url, monkeypatch):
+    """Connection to the empty test database, which ingestion code also uses."""
+    monkeypatch.setattr("config.settings.settings.database_url", _postgres_url)
+    close_pool()  # drop any pool that points at another database
+    with psycopg.connect(_postgres_url, autocommit=True, row_factory=dict_row) as conn:
+        conn.execute(
+            "truncate public.jobs, public.users, public.saved_jobs, public.ingestion_rejections, auth.users"
+        )
+        yield conn
+    close_pool()
 
 
 @pytest.fixture
-def mock_sync_db(monkeypatch):
-    """Fresh mongomock (sync) DB — used by ingestion/storage tests."""
-    client = MongoMockClient()
-    db = client["whofy"]
-
-    monkeypatch.setattr("db.mongo.get_client", lambda: client)
-    monkeypatch.setattr("db.mongo.get_db", lambda: db)
-    # storage.py now imports `get_client` directly from db.mongo — patch the local binding too.
-    monkeypatch.setattr("listings.shared.storage.get_client", lambda: client, raising=False)
-
-    yield db
-
-    for name in list(db.list_collection_names()):
-        db.drop_collection(name)  # sync — safe here
+def add_user(pg):
+    """Create an account the way Supabase does; our trigger fills public.users."""
+    def _add(user_id=TEST_USER_ID, email="test@example.com"):
+        pg.execute("insert into auth.users (id, email) values (%s, %s)", (user_id, email))
+        return user_id
+    return _add
 
 
 # ─────────────────────────────────────────────────────────────
@@ -76,8 +89,8 @@ def mock_sync_db(monkeypatch):
 # ─────────────────────────────────────────────────────────────
 
 @pytest.fixture
-def client(mock_async_db):
-    """TestClient with DB mocked, auth stubbed via dependency_overrides, limiter disabled."""
+def client(pg):
+    """TestClient on the test database, auth stubbed via dependency_overrides, limiter disabled."""
     from main import app
     from fetch_api.auth import get_current_user
     from fetch_api.limiter import limiter
@@ -102,7 +115,7 @@ def client(mock_async_db):
 
 
 @pytest.fixture
-def unauth_client(mock_async_db):
+def unauth_client(pg):
     """TestClient with NO auth override — for tests that verify 401 behavior."""
     from main import app
     from fetch_api.limiter import limiter
@@ -137,7 +150,7 @@ def mock_groq_chat(monkeypatch):
 
 
 @pytest.fixture
-def rate_limited_client_fresh(mock_async_db, mock_groq_chat):
+def rate_limited_client_fresh(pg, mock_groq_chat):
     """
     Same as `client` but with SlowAPI enabled and its in-process counter
     reset — for testing rate-limit enforcement in isolation.
@@ -172,40 +185,34 @@ def rate_limited_client_fresh(mock_async_db, mock_groq_chat):
 # ─────────────────────────────────────────────────────────────
 
 @pytest.fixture
-def make_job():
-    """Returns a callable that builds a valid Job dict; override any field via kwargs."""
-    def _make(**overrides):
+def seed_job(pg):
+    """Returns a function that inserts a job and returns its id as text.
+    Override any column by name."""
+    count = 0
+
+    def _seed(**overrides):
+        nonlocal count
+        count += 1
         now = datetime.now(timezone.utc)
-        base = {
-            "_id": ObjectId(),
-            "source": "greenhouse",
-            "source_job_id": "gh_test_123",
+        job = {
+            "source_id": "greenhouse",
+            "source_job_id": f"gh_{count}",
             "title": "Senior Software Engineer",
             "company": "Test Co",
+            "company_domain": "test.co",
             "location": "Bengaluru, India",
             "apply_url": "https://example.com/apply",
-            "fingerprint": "greenhousegh_test_123",
-            "posted_at": now,
-            "added_at": now,
-            "last_seen_at": now,
-            "description": "Great role for Python + React devs",
-            "company_domain": "test.co",
+            "description": "Great role.",
             "required_skills": ["Python", "React"],
             "work_type": "Remote",
             "experience_level": "Senior",
-            "lang_checked": True,
-            "data_quality_flags": [],
+            "posted_at": now,
+            "added_at": now,
+            **overrides,
         }
-        base.update(overrides)
-        return base
-    return _make
-
-
-@pytest.fixture
-def seed_job(mock_async_db, make_job):
-    """Returns an awaitable that inserts a fake job and returns the inserted doc."""
-    async def _seed(**overrides):
-        job = make_job(**overrides)
-        await mock_async_db.jobs.insert_one(job)
-        return job
+        job.setdefault("location_tokens", _tokenize_location(job["location"]))
+        columns = ", ".join(job)
+        values = ", ".join(f"%({c})s" for c in job)
+        row = pg.execute(f"insert into public.jobs ({columns}) values ({values}) returning id", job)
+        return str(row.fetchone()["id"])
     return _seed

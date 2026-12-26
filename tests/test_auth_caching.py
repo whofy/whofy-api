@@ -1,4 +1,4 @@
-"""Guards for per-request token-verification caching and the JWKS TTL.
+"""Guards for per-request token-verification caching and real token checks.
 
 An authenticated request calls get_current_user twice by design: SlowAPI's
 key function needs the user id to pick a rate-limit bucket, and the endpoint
@@ -9,8 +9,12 @@ The memo must be per-request — a cache that outlived the request would mean
 one verified token authenticating a later, unrelated caller.
 """
 import time
+import types
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import HTTPException
 
 import fetch_api.auth as auth
 
@@ -32,13 +36,11 @@ def stub_verification(monkeypatch):
     """Count how many times the signature path actually runs."""
     calls = {"verify": 0}
 
-    monkeypatch.setattr(auth, "_get_public_key", lambda token: "fake-key")
-
-    def _decode(token, key, **kwargs):
+    def _decode(token):
         calls["verify"] += 1
         return {"sub": "user_abc"}
 
-    monkeypatch.setattr(auth.jwt, "decode", _decode)
+    monkeypatch.setattr(auth, "_decode_token", _decode)
     return calls
 
 
@@ -46,8 +48,7 @@ def stub_verification(monkeypatch):
 # Per-request memoization
 # ─────────────────────────────────────────────────────────────
 
-def test_second_call_on_same_request_does_not_reverify(stub_verification, monkeypatch):
-    monkeypatch.setattr(auth.settings, "clerk_secret_key", "sk_test", raising=False)
+def test_second_call_on_same_request_does_not_reverify(stub_verification):
     request = _FakeRequest()
 
     first = auth.get_current_user(request)
@@ -59,9 +60,8 @@ def test_second_call_on_same_request_does_not_reverify(stub_verification, monkey
     )
 
 
-def test_each_request_verifies_independently(stub_verification, monkeypatch):
+def test_each_request_verifies_independently(stub_verification):
     """The memo must NOT leak across requests."""
-    monkeypatch.setattr(auth.settings, "clerk_secret_key", "sk_test", raising=False)
 
     auth.get_current_user(_FakeRequest())
     auth.get_current_user(_FakeRequest())
@@ -69,9 +69,8 @@ def test_each_request_verifies_independently(stub_verification, monkeypatch):
     assert stub_verification["verify"] == 2
 
 
-def test_memo_is_read_from_request_state(stub_verification, monkeypatch):
+def test_memo_is_read_from_request_state(stub_verification):
     """A pre-populated state short-circuits verification entirely."""
-    monkeypatch.setattr(auth.settings, "clerk_secret_key", "sk_test", raising=False)
     request = _FakeRequest()
     request.state.user_id = "already_known"
 
@@ -81,8 +80,6 @@ def test_memo_is_read_from_request_state(stub_verification, monkeypatch):
 
 def test_missing_bearer_header_still_rejected(monkeypatch):
     """Memoization must not weaken the unauthenticated path."""
-    from fastapi import HTTPException
-
     request = _FakeRequest()
     request.headers = {}
 
@@ -92,50 +89,40 @@ def test_missing_bearer_header_still_rejected(monkeypatch):
 
 
 # ─────────────────────────────────────────────────────────────
-# JWKS cache TTL
+# Token verification, with a real key pair
 # ─────────────────────────────────────────────────────────────
 
-def test_jwks_cache_is_reused_within_ttl(monkeypatch):
-    fetches = {"n": 0}
-
-    class _Resp:
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            fetches["n"] += 1
-            return {"keys": [{"kid": "k1"}]}
-
-    monkeypatch.setattr(auth.requests, "get", lambda *a, **k: _Resp())
-    auth._JWKS_CACHE.clear()
-
-    auth._fetch_jwks()
-    auth._fetch_jwks()
-
-    assert fetches["n"] == 1
+ISSUER = "https://project.test/auth/v1"
 
 
-def test_jwks_cache_refetches_after_ttl_expires(monkeypatch):
-    fetches = {"n": 0}
+@pytest.fixture
+def make_token(monkeypatch):
+    """Sign tokens like Supabase does, and serve the matching public key."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    signing_key = types.SimpleNamespace(key=key.public_key())
+    client = types.SimpleNamespace(get_signing_key_from_jwt=lambda token: signing_key)
+    monkeypatch.setattr(auth, "_get_jwks_client", lambda: client)
+    monkeypatch.setattr(auth.settings, "supabase_url", "https://project.test")
+    monkeypatch.setattr(auth.settings, "supabase_jwt_secret", None)
 
-    class _Resp:
-        def raise_for_status(self):
-            pass
+    def _make(signed_with=key, **claims):
+        payload = {"sub": "user_abc", "aud": "authenticated", "iss": ISSUER,
+                   "exp": time.time() + 60, **claims}
+        return jwt.encode(payload, signed_with, algorithm="ES256")
+    return _make
 
-        def json(self):
-            fetches["n"] += 1
-            return {"keys": [{"kid": "k1"}]}
 
-    monkeypatch.setattr(auth.requests, "get", lambda *a, **k: _Resp())
-    auth._JWKS_CACHE.clear()
+def test_valid_token_gives_the_user_id(make_token):
+    assert auth.get_current_user(_FakeRequest(make_token())) == "user_abc"
 
-    auth._fetch_jwks()
-    # Jump past the TTL rather than sleeping through it. `auth.time` IS the
-    # stdlib time module, so the replacement must not call back into the
-    # patched name — capture the real clock reading first.
-    future = time.monotonic() + auth._JWKS_TTL_SECONDS + 1
-    monkeypatch.setattr(auth.time, "monotonic", lambda: future)
-    auth._fetch_jwks()
 
-    assert fetches["n"] == 2
-    auth._JWKS_CACHE.clear()
+@pytest.mark.parametrize("claims", [
+    {"exp": 1},                                     # expired
+    {"iss": "https://other-project.test/auth/v1"},  # another Supabase project
+    {"aud": "anon"},
+    {"signed_with": ec.generate_private_key(ec.SECP256R1())},  # forged
+])
+def test_bad_tokens_are_rejected(make_token, claims):
+    with pytest.raises(HTTPException) as exc:
+        auth.get_current_user(_FakeRequest(make_token(**claims)))
+    assert exc.value.status_code == 401

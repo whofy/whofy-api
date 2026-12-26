@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from listings.scraping.weworkremotely.fetcher import main as wwr_main
 from listings.scraping.workday.fetcher import main as workday_main
 from listings.hackernews.fetcher import main as hackernews_main
-from listings.shared.storage import cleanup_expired_jobs, cleanup_non_english_jobs, ensure_indexes, get_collection_stats
+from listings.shared.storage import check_database, cleanup_old_data, get_collection_stats
 
 # Monkey-patch ThreadPoolExecutor to propagate ContextVars to inner worker threads
 _original_submit = ThreadPoolExecutor.submit
@@ -76,7 +76,7 @@ def run_ingestion():
     print(f"Whofy Job Ingestion (Scrapers) — {ts}")
     print(f"{'='*60}\n")
 
-    ensure_indexes()
+    check_database()
 
     sources = [
         ("Workday", workday_main, True),
@@ -115,10 +115,10 @@ def run_ingestion():
         print("\nAll sources failed — skipping cleanup (systemic failure, not a flaky source).")
     else:
         print(f"\n--- Cleanup ---")
-        deleted = cleanup_expired_jobs()
-        print(f"Expired jobs removed: {deleted}")
-        non_eng = cleanup_non_english_jobs()
-        print(f"Non-English jobs removed: {non_eng}")
+        cleaned = cleanup_old_data()
+        print(f"Expired jobs removed: {cleaned['deleted']}")
+        print(f"Expired but saved by someone, kept: {cleaned['expired']}")
+        print(f"Old rejections removed: {cleaned['rejections_deleted']}")
 
     print(f"\n--- Stats ---")
     stats = get_collection_stats()

@@ -18,8 +18,9 @@ from datetime import datetime, timezone, timedelta
 
 from listings.shared.storage import (
     save_jobs,
-    ensure_indexes,
-    _fingerprint,
+    cleanup_old_data,
+    get_collection_stats,
+    _canonical_fingerprint,
 )
 
 
@@ -27,7 +28,7 @@ def _job_dict(**overrides):
     """Minimal valid job payload accepted by save_jobs → Job model."""
     now = datetime.now(timezone.utc)
     base = {
-        "source": "test_src",
+        "source": "greenhouse",
         "source_job_id": "abc123",
         "title": "Software Engineer",
         "company": "TestCo",
@@ -39,43 +40,50 @@ def _job_dict(**overrides):
         "work_type": "Remote",
         "experience_level": "Senior",
         "lang_checked": True,
-        "data_quality_flags": [],
     }
     base.update(overrides)
     return base
+
+
+def _count(pg):
+    return pg.execute("select count(*) as n from public.jobs").fetchone()["n"]
+
+
+def _one(pg):
+    return pg.execute("select * from public.jobs").fetchone()
 
 
 # ─────────────────────────────────────────────────────────────
 # Insert / re-scrape behavior
 # ─────────────────────────────────────────────────────────────
 
-def test_save_jobs_inserts_new_job(mock_sync_db):
-    result = save_jobs([_job_dict()], source="test_src")
+def test_save_jobs_inserts_new_job(pg):
+    result = save_jobs([_job_dict()], source="greenhouse")
     assert result["upserted"] == 1
-    assert mock_sync_db.jobs.count_documents({}) == 1
+    assert _count(pg) == 1
 
 
-def test_save_jobs_rescrape_updates_not_duplicates(mock_sync_db):
+def test_save_jobs_rescrape_updates_not_duplicates(pg):
     """Re-scraping the same (source, source_job_id) must update in place, not insert a duplicate."""
-    save_jobs([_job_dict()], source="test_src")
-    result = save_jobs([_job_dict(title="Updated Title")], source="test_src")
+    save_jobs([_job_dict()], source="greenhouse")
+    result = save_jobs([_job_dict(title="Updated Title")], source="greenhouse")
     assert result["upserted"] == 0
-    assert mock_sync_db.jobs.count_documents({}) == 1
-    doc = mock_sync_db.jobs.find_one({})
+    assert _count(pg) == 1
+    doc = _one(pg)
     assert doc["title"] == "Updated Title"
 
 
-def test_save_jobs_added_at_never_overwritten(mock_sync_db):
+def test_save_jobs_added_at_never_overwritten(pg):
     """
-    $setOnInsert semantic — added_at is set on the first insert and MUST NOT
+    added_at is set on the first insert and MUST NOT
     change on subsequent re-scrapes, even though other fields update.
     """
-    save_jobs([_job_dict()], source="test_src")
-    original_added_at = mock_sync_db.jobs.find_one({})["added_at"]
+    save_jobs([_job_dict()], source="greenhouse")
+    original_added_at = _one(pg)["added_at"]
 
     time.sleep(0.02)
-    save_jobs([_job_dict(title="Updated Again")], source="test_src")
-    doc = mock_sync_db.jobs.find_one({})
+    save_jobs([_job_dict(title="Updated Again")], source="greenhouse")
+    doc = _one(pg)
 
     assert doc["added_at"] == original_added_at
     assert doc["last_seen_at"] >= original_added_at
@@ -85,130 +93,162 @@ def test_save_jobs_added_at_never_overwritten(mock_sync_db):
 # Derived / normalized fields
 # ─────────────────────────────────────────────────────────────
 
-def test_fingerprint_computed_correctly():
-    """Fingerprint is `{source}||{source_job_id}` lowercased and stripped to [a-z0-9|]."""
-    assert _fingerprint("test_src", "abc123") == "testsrc||abc123"
-    assert _fingerprint("Green-House", "GH_9999") == "greenhouse||gh9999"
+def test_canonical_fingerprint_matches_the_same_job_written_differently():
+    a = _canonical_fingerprint("Acme Inc.", "Software Engineer", "Berlin, Germany")
+    b = _canonical_fingerprint("ACME", "software-engineer", "Berlin Germany")
+    assert a == b
+    assert a != _canonical_fingerprint("Acme", "Data Engineer", "Berlin, Germany")
 
 
-def test_save_jobs_stores_fingerprint(mock_sync_db):
-    save_jobs([_job_dict()], source="test_src")
-    doc = mock_sync_db.jobs.find_one({})
-    assert doc["fingerprint"] == "testsrc||abc123"
+def test_canonical_fingerprint_is_empty_when_a_part_has_no_usable_letters():
+    """Otherwise every such job at a company would look like the same job."""
+    assert _canonical_fingerprint("Acme", "開発者", "Tokyo, Japan") is None
 
 
-def test_save_jobs_normalizes_location(mock_sync_db):
+def test_save_jobs_normalizes_location(pg):
     """Raw locations get canonicalized (city + country map lookups) before save."""
-    save_jobs([_job_dict(location="bengaluru, in")], source="test_src")
-    doc = mock_sync_db.jobs.find_one({})
+    save_jobs([_job_dict(location="bengaluru, in")], source="greenhouse")
+    doc = _one(pg)
     assert "India" in doc["location"]
-
-
-def test_save_jobs_forces_lang_checked_true(mock_sync_db):
-    """Any accepted job gets lang_checked=True regardless of input value."""
-    save_jobs([_job_dict(lang_checked=False)], source="test_src")
-    doc = mock_sync_db.jobs.find_one({})
-    assert doc["lang_checked"] is True
 
 
 # ─────────────────────────────────────────────────────────────
 # Filters / rejection paths
 # ─────────────────────────────────────────────────────────────
 
-def test_save_jobs_skips_too_old(mock_sync_db):
+def test_save_jobs_skips_too_old(pg):
     """Jobs whose posted_at is beyond MAX_AGE_DAYS should be filtered at save time."""
     old = datetime.now(timezone.utc) - timedelta(days=40)
-    result = save_jobs([_job_dict(posted_at=old)], source="test_src")
+    result = save_jobs([_job_dict(posted_at=old)], source="greenhouse")
     assert result["too_old_skipped"] == 1
-    assert mock_sync_db.jobs.count_documents({}) == 0
+    assert _count(pg) == 0
 
 
-def test_save_jobs_counts_schema_rejected(mock_sync_db):
+def test_save_jobs_counts_schema_rejected(pg):
     """
     Jobs failing Pydantic validation get counted, not silently dropped.
     F-19 partial guard — counter exists (full observability is a P2 open item).
     """
     invalid = _job_dict()
     del invalid["title"]  # required field
-    result = save_jobs([invalid], source="test_src")
+    result = save_jobs([invalid], source="greenhouse")
     assert result["schema_rejected"] == 1
-    assert mock_sync_db.jobs.count_documents({}) == 0
+    assert _count(pg) == 0
 
 
-def test_save_jobs_logs_rejection_payload(mock_sync_db):
+def test_save_jobs_logs_rejection_payload(pg):
     """
     F-19 full: rejected jobs get written to ingestion_rejections with the
     raw payload, error type, and error message so failures are debuggable.
     """
     invalid = _job_dict(source_job_id="reject_xyz")
     del invalid["title"]
-    save_jobs([invalid], source="test_src")
+    save_jobs([invalid], source="greenhouse")
 
-    rejections = list(mock_sync_db.ingestion_rejections.find({}))
+    rejections = pg.execute("select * from public.ingestion_rejections").fetchall()
     assert len(rejections) == 1
     r = rejections[0]
-    assert r["source"] == "test_src"
+    assert r["source_id"] == "greenhouse"
     assert r["source_job_id"] == "reject_xyz"
     assert r["company"] == "TestCo"
     assert r["error_type"] == "ValidationError"
     assert "title" in r["error_message"].lower()
     assert r["raw_payload"]["source_job_id"] == "reject_xyz"
-    assert "rejected_at" in r
+    assert r["rejected_at"] is not None
 
 
-def test_save_jobs_no_rejection_written_when_all_valid(mock_sync_db):
+def test_save_jobs_no_rejection_written_when_all_valid(pg):
     """Happy path: no rejections collection writes when every job validates."""
-    save_jobs([_job_dict()], source="test_src")
-    assert mock_sync_db.ingestion_rejections.count_documents({}) == 0
+    save_jobs([_job_dict()], source="greenhouse")
+    assert not pg.execute("select 1 from public.ingestion_rejections").fetchall()
 
 
-def test_ensure_indexes_creates_rejections_collection(mock_sync_db):
-    """The capped rejections collection should exist after ensure_indexes runs."""
-    ensure_indexes()
-    assert "ingestion_rejections" in mock_sync_db.list_collection_names()
+def test_one_bad_job_does_not_stop_the_others(pg):
+    bad = _job_dict(source_job_id="bad", work_type="On the moon")
+    result = save_jobs([bad, _job_dict(source_job_id="good")], source="greenhouse")
+    assert (result["schema_rejected"], result["upserted"]) == (1, 1)
 
 
-def test_save_jobs_caps_at_source_cap(mock_sync_db):
+def test_same_job_twice_in_one_batch_is_saved_once(pg):
+    """Postgres rejects a batch that touches the same row twice."""
+    result = save_jobs([_job_dict(), _job_dict(title="Later copy")], source="greenhouse")
+    assert result["upserted"] == 1
+    assert _one(pg)["title"] == "Later copy"
+
+
+def test_characters_postgres_rejects_are_cleaned(pg):
+    """A NUL byte or half an emoji in one job must not fail its whole batch."""
+    result = save_jobs([_job_dict(title="Dev\x00Ops", description="ok \ud83d")], source="greenhouse")
+    assert result["upserted"] == 1
+    assert _one(pg)["title"] == "DevOps"
+
+
+def test_rejected_payload_with_bad_characters_is_still_logged(pg):
+    bad = _job_dict(title=None, company="A\x00B", when=datetime.now(timezone.utc))
+    save_jobs([bad], source="greenhouse")
+    assert pg.execute("select company from public.ingestion_rejections").fetchone()["company"] == "AB"
+
+
+def test_more_jobs_than_one_batch(pg):
+    jobs = [_job_dict(source_job_id=f"j_{i}") for i in range(2300)]
+    assert save_jobs(jobs, source="greenhouse")["upserted"] == 2300
+    again = save_jobs([_job_dict(source_job_id=f"j_{i}") for i in range(2300)], source="greenhouse")
+    assert (again["upserted"], again["modified"]) == (0, 2300)
+    assert get_collection_stats() == {"total_jobs": 2300, "per_source": {"greenhouse": 2300}}
+
+
+def test_expired_job_becomes_live_when_listed_again(pg):
+    save_jobs([_job_dict()], source="greenhouse")
+    pg.execute("update public.jobs set expired_at = now()")
+    save_jobs([_job_dict()], source="greenhouse")
+    assert _one(pg)["expired_at"] is None
+
+
+def test_save_jobs_caps_at_source_cap(pg):
     """When jobs > cap, batch is truncated to cap (keeping newest by posted_at)."""
     now = datetime.now(timezone.utc)
     jobs = [
         _job_dict(source_job_id=f"j_{i}", posted_at=now - timedelta(days=i))
         for i in range(10)
     ]
-    result = save_jobs(jobs, source="test_src", cap=5)
+    result = save_jobs(jobs, source="greenhouse", cap=5)
     assert result["capped"] is True
-    assert mock_sync_db.jobs.count_documents({}) == 5
+    assert _count(pg) == 5
 
 
 # ─────────────────────────────────────────────────────────────
-# ensure_indexes
+# Cleanup
 # ─────────────────────────────────────────────────────────────
 
-def test_ensure_indexes_creates_saved_jobs_unique_index(mock_sync_db):
-    """
-    F-07 regression guard — ensure_indexes must create the unique compound
-    index on saved_jobs(user_id, job_id) that prevents duplicate saves.
-    """
-    ensure_indexes()
-    saved_indexes = mock_sync_db.saved_jobs.index_information()
-    # Look for a unique index whose key includes both user_id and job_id
-    found_unique = False
-    for name, idx in saved_indexes.items():
-        keys = [k for k, _ in idx.get("key", [])]
-        if idx.get("unique") and set(keys) >= {"user_id", "job_id"}:
-            found_unique = True
-            break
-    assert found_unique, f"Expected unique (user_id, job_id) index; got {list(saved_indexes)}"
+def _add(pg, name, last_seen_days=0, posted_days=0):
+    return pg.execute(
+        """
+        insert into public.jobs (source_id, source_job_id, title, company, location, apply_url,
+                                 work_type, experience_level, added_at, last_seen_at, posted_at)
+        values ('greenhouse', %s, 't', 'c', 'l', 'u', 'Remote', 'Senior', now() - interval '40 days',
+                now() - make_interval(days => %s), now() - make_interval(days => %s))
+        returning id
+        """,
+        (name, last_seen_days, posted_days),
+    ).fetchone()["id"]
 
 
-def test_ensure_indexes_creates_jobs_unique_source_index(mock_sync_db):
-    """Jobs collection must have the unique (source, source_job_id) index for upsert dedup."""
-    ensure_indexes()
-    job_indexes = mock_sync_db.jobs.index_information()
-    found_unique = False
-    for name, idx in job_indexes.items():
-        keys = [k for k, _ in idx.get("key", [])]
-        if idx.get("unique") and set(keys) >= {"source", "source_job_id"}:
-            found_unique = True
-            break
-    assert found_unique, f"Expected unique (source, source_job_id) index; got {list(job_indexes)}"
+def test_cleanup_deletes_old_jobs_and_keeps_fresh_ones(pg):
+    """Age is judged by last_seen_at and posted_at, never by added_at."""
+    _add(pg, "not seen lately", last_seen_days=15)
+    _add(pg, "posted long ago", posted_days=15)
+    _add(pg, "fresh")
+    assert cleanup_old_data()["deleted"] == 2
+    assert _one(pg)["source_job_id"] == "fresh"
+
+
+def test_cleanup_keeps_a_saved_job_and_marks_it_expired(pg):
+    job_id = _add(pg, "old but saved", last_seen_days=15)
+    user = pg.execute(
+        "insert into auth.users (id, email) values (gen_random_uuid(), 'a@example.com') returning id"
+    ).fetchone()["id"]
+    pg.execute("insert into public.saved_jobs (user_id, job_id) values (%s, %s)", (user, job_id))
+
+    cleaned = cleanup_old_data()
+    assert (cleaned["expired"], cleaned["deleted"]) == (1, 0)
+    assert _one(pg)["expired_at"] is not None

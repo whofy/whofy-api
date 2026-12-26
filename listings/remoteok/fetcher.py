@@ -27,13 +27,14 @@ def fetch_remoteok_jobs() -> list[dict]:
     for job in raw_jobs:
         raw_description = job.get("description", "")
         title = job.get("position", "")
-        location = job.get("location", "Remote")
+        location = job.get("location") or "Remote"
         normalized.append({
             "source": "remoteok",
             "source_job_id": f"rok_{job.get('id', '')}",
             "title": title,
             "company": job.get("company", ""),
             "location": location,
+            "work_type": "Remote",  # RemoteOK is a remote-only board; "US Only" is who may apply
             "raw_description": raw_description,
             "apply_url": job.get("url", ""),
             "posted_at": datetime.fromisoformat(job.get("date").replace("Z", "+00:00")) if job.get("date") else None,
@@ -66,7 +67,7 @@ def main(mp_executor=None):
         result = save_jobs(accepted_jobs, source="remoteok")
         result["tech_filtered"] = tech_filtered
         result["non_english_skipped"] = lang_filtered
-        print(f"Saved to MongoDB: {result}")
+        print(f"Saved to database: {result}")
     else:
         print("No jobs to save.")
 

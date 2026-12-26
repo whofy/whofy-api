@@ -5,12 +5,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dotenv import load_dotenv
 load_dotenv()
 
-from listings.shared.storage import cleanup_expired_jobs, get_collection_stats
+from listings.shared.storage import cleanup_old_data, get_collection_stats
 
 
 def main():
-    deleted = cleanup_expired_jobs()
-    print(f"Removed {deleted} expired jobs")
+    cleaned = cleanup_old_data()
+    print(f"Removed {cleaned['deleted']} expired jobs, kept {cleaned['expired']} that someone saved")
 
     stats = get_collection_stats()
     print(f"Total jobs in DB: {stats['total_jobs']}")
