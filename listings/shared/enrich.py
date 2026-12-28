@@ -36,13 +36,49 @@ _SKILL_CANONICAL = {s.lower(): s for s in _UNIQUE_SKILLS}
 
 _EVERY_SKILL = _SKILL_CANONICAL | {s.lower(): s for s in _CASE_SENSITIVE_SKILLS}
 
+# ── Telling skills from ordinary words in job text ──
+# "Go", "Excel" and "less" are skills and everyday words. Job text only gets
+# the tag when the spelling or the words around it say the skill is meant.
+_EXACT_NAME = frozenset(_skills_data['exact_name'])
+_NEEDS_CONTEXT = frozenset(_skills_data['needs_context'])
+_PHRASES = {p.lower(): skill for skill, ps in _skills_data['phrases'].items() for p in ps}
+_NOT_SKILLS = re.compile(r"\b(?:" + "|".join(_skills_data['not_skills']) + r")\b")
+
+_ANY_SKILL = re.compile(
+    r"(?<![a-zA-Z0-9_])(?:"
+    + "|".join(re.escape(s) for s in sorted(_EVERY_SKILL.keys() | _PHRASES.keys(), key=len, reverse=True))
+    + r")(?![a-zA-Z0-9_+#])",
+    re.IGNORECASE,
+)
+
+# What can stand between two skills of one list: "Python, Go", "C and/or Rust",
+# or one name we don't know between commas: "Kafka, Valkey, Aurora".
+_JOINER = r"(?:[\s,;/|+&()•:]|\b(?:and|or|e\.g\.|eg|like|such as|etc)\b\.?)"
+_LIST_GAP = re.compile(rf"{_JOINER}+(?:[\w.+#-]+(?: [\w.+#-]+)?\s*[,/]{_JOINER}*)?", re.IGNORECASE)
+
+_CUE_BEFORE = re.compile(
+    r"\b(?:experienced?|proficien\w+|fluen\w+|expertise|expert|skills?|skilled|knowledge|familiar\w*|"
+    r"programming|coding|scripting|written|built|languages?|frameworks?|tools?)"
+    r"\s+(?:in|with|of|like|such as|including)[\s:(]+(?:e\.g\.,?\s*)?$|\busing\s+$",
+    re.IGNORECASE,
+)
+_CUE_AFTER = re.compile(r"\s+(?:programming|(?:programming )?languages?|scripting|codebase|framework)\b", re.IGNORECASE)
+# "C-level", "R&D", "D.C.": part of a longer word. "Go-based" is still Go.
+_JOINED = re.compile(r"[-&.'’](?!based\b|like\b|lang\b)\w")
+
 
 def canonical_skills(skill: str) -> list[str]:
     """The names our skill list uses for one skill written by a person or the
     resume parser: "react" -> [React], "AWS Bedrock" -> [AWS, Bedrock].
     Empty when the list doesn't have it."""
     exact = _EVERY_SKILL.get(skill.strip().lower())
-    return [exact] if exact else extract_required_skills("", skill)
+    if exact:
+        return [exact]
+    # Already known to be a skill, so unlike in job text no context is needed.
+    skill = _NOT_SKILLS.sub(" ", skill)
+    found = [_SKILL_CANONICAL[m.group().lower()] for m in _SKILL_PATTERN_CI.finditer(skill)]
+    found += [m.group() for m in _SKILL_PATTERN_CS.finditer(skill)]
+    return list(dict.fromkeys(found))
 
 
 # Raised from 15 to 25 when the text index moved from `description` to
@@ -105,26 +141,57 @@ def detect_experience(title: str, description: str) -> str:
     return "Mid Level"
 
 
-def extract_required_skills(title: str, description: str) -> list[str]:
-    combined = f"{title} {description}"
-    found = []
-    seen = set()
+def _skills_in_line(line: str, company: str) -> list[str]:
+    line = _NOT_SKILLS.sub(lambda m: "\x00" * len(m.group()), line)
+    found = []  # [start, end, skill, counts, may be confirmed by a neighbour]
+    for m in _ANY_SKILL.finditer(line):
+        text, start, end = m.group(), m.start(), m.end()
+        phrase = _PHRASES.get(text.lower())
+        skill = phrase or _EVERY_SKILL[text.lower()]
+        exact = text == skill
+        if phrase:
+            counts = listable = True
+        # A company's own name is everywhere in its postings, so it needs
+        # context too: "experience with MongoDB", not "About MongoDB".
+        elif skill in _NEEDS_CONTEXT or f" {skill.lower()} " in company:
+            listable = (
+                (exact or skill not in _NEEDS_CONTEXT)
+                and line[start - 1:start] not in tuple("-&.'’")
+                and not _JOINED.match(line, end)
+            )
+            counts = listable and bool(
+                line.strip(" •\t") == text
+                or _CUE_BEFORE.search(line[max(0, start - 60):start])
+                or _CUE_AFTER.match(line, end)
+            )
+        else:
+            counts = exact or skill not in _EXACT_NAME
+            listable = counts or skill not in _CASE_SENSITIVE_SKILLS
+        found.append([start, end, skill, counts, listable])
 
-    for m in _SKILL_PATTERN_CI.finditer(combined):
-        canonical = _SKILL_CANONICAL.get(m.group().lower())
-        if canonical and canonical not in seen:
-            seen.add(canonical)
-            found.append(canonical)
-            if len(found) >= MAX_EXTRACTED_SKILLS: break
+    # A skill that counts confirms its neighbours in the same list, both ways.
+    for pairs in (zip(found, found[1:]), zip(found[::-1], found[-2::-1])):
+        for known, other in pairs:
+            if known[3] and other[4] and not other[3]:
+                left, right = sorted((known, other))
+                other[3] = bool(_LIST_GAP.fullmatch(line, left[1], right[0]))
 
-    if len(found) < MAX_EXTRACTED_SKILLS:
-        for m in _SKILL_PATTERN_CS.finditer(combined):
-            canonical = m.group()
-            if canonical in _CASE_SENSITIVE_SKILLS and canonical not in seen:
-                seen.add(canonical)
-                found.append(canonical)
-                if len(found) >= MAX_EXTRACTED_SKILLS: break
-    return found
+    return list(dict.fromkeys(f[2] for f in found if f[3]))
+
+
+def skills_by_line(title: str, description: str, company: str = "") -> list[tuple[str, list[str]]]:
+    """Each line of the job that names a skill, with its skills. Title first."""
+    company = f" {(company or '').lower()} "
+    lines = ((line.strip(), _skills_in_line(line, company)) for line in f"{title}\n{description}".split("\n"))
+    return [(line, skills) for line, skills in lines if skills]
+
+
+def merge_skills(skill_lines: list[tuple[str, list[str]]]) -> list[str]:
+    return list(dict.fromkeys(s for _, skills in skill_lines for s in skills))[:MAX_EXTRACTED_SKILLS]
+
+
+def extract_required_skills(title: str, description: str, company: str = "") -> list[str]:
+    return merge_skills(skills_by_line(title, description, company))
 
 
 def bake_required_skills(description: str, required_skills: list[str]) -> str:

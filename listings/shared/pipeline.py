@@ -1,8 +1,9 @@
 import os
+from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ProcessPoolExecutor
 from langdetect import detect
-from listings.shared.enrich import extract_required_skills, detect_work_type, detect_experience
+from listings.shared.enrich import skills_by_line, merge_skills, detect_work_type, detect_experience
 from listings.shared.normalize import full_text, strip_html
 from listings.shared.retention import RETENTION_DAYS
 from listings.shared.tech_filter import is_tech_job
@@ -79,14 +80,15 @@ def process_single_job(job: dict) -> dict | None:
         job["filtered_reason"] = "lang"
         return job
 
-    req_skills = extract_required_skills(title, detection_text)
+    skill_lines = skills_by_line(title, detection_text, job.get("company", ""))
 
     # If the job explicitly provided work_type or experience_level, keep it, otherwise detect
     work_type = job.get("work_type") or detect_work_type(title, location, detection_text)
     exp = job.get("experience_level") or detect_experience(title, detection_text)
 
     job["description"] = desc
-    job["required_skills"] = req_skills
+    job["required_skills"] = merge_skills(skill_lines)
+    job["skill_lines"] = skill_lines  # for _drop_boilerplate_skills, which removes it
     job["work_type"] = work_type
     job["experience_level"] = exp
     job["filtered_reason"] = None
@@ -100,6 +102,43 @@ def process_single_job(job: dict) -> dict | None:
         del job["raw_description"]
 
     return job
+
+# A line counts as company text when this share of the company's job titles has
+# it. Measured on 61 companies: introductions and legal notes are in 50-100%,
+# real requirements in under 40%. Bullets are mostly requirements, so they have
+# to be in nearly every job.
+BOILERPLATE_SHARE = 0.5
+BOILERPLATE_BULLET_SHARE = 0.9
+MIN_TITLES_FOR_BOILERPLATE = 5
+# A repeated line with this many skills is the team's tech stack: keep it.
+TECH_STACK_SKILLS = 4
+
+
+def _drop_boilerplate_skills(jobs: list[dict]) -> None:
+    """Take out skills that only come from text a company puts in every job:
+    Anduril's introduction mentions computer vision, its welders don't need it."""
+    titles = defaultdict(set)
+    titles_with_line = defaultdict(set)
+    for job in jobs:
+        company = (job.get("source"), job.get("company"))
+        titles[company].add(job.get("title"))
+        for line, _ in job["skill_lines"]:
+            titles_with_line[company, line].add(job.get("title"))
+
+    def is_boilerplate(company, line, skills) -> bool:
+        total = len(titles[company])
+        if total < MIN_TITLES_FOR_BOILERPLATE or len(skills) >= TECH_STACK_SKILLS:
+            return False
+        share = BOILERPLATE_BULLET_SHARE if line.startswith("•") else BOILERPLATE_SHARE
+        return len(titles_with_line[company, line]) >= share * total
+
+    for job in jobs:
+        company = (job.get("source"), job.get("company"))
+        job["required_skills"] = merge_skills(
+            [(line, skills) for line, skills in job.pop("skill_lines")
+             if not is_boilerplate(company, line, skills)]
+        )
+
 
 def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None) -> dict:
     """
@@ -141,6 +180,8 @@ def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None
             if "filtered_reason" in res:
                 del res["filtered_reason"]
             accepted.append(res)
+
+    _drop_boilerplate_skills(accepted)
 
     if too_old_filtered:
         print(f"Filtered (Age): {too_old_filtered}")
