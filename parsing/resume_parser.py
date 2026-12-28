@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB (aligned with frontend)
-PARSE_MODEL = "qwen/qwen3.8-27b"
+PARSE_MODEL = "openai/gpt-oss-120b"  # not the chatbot's model: Groq limits each model separately
 GROQ_TIMEOUT = 30
 MAX_CONCURRENT_LLM = 3
 
@@ -123,6 +123,7 @@ async def structure_resume(text: str) -> dict:
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.0,
+                extra_body={"reasoning_effort": "low"},  # picking out skills needs little thinking
                 timeout=GROQ_TIMEOUT,
             )
         except RateLimitError:
