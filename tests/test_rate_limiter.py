@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from listings.shared.rate_limiter import TokenBucket
+from ingestion.processing.rate_limiter import TokenBucket
 
 
 def test_rejects_non_positive_rate():

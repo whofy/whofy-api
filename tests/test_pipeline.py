@@ -1,6 +1,6 @@
 """
 Tests for process_single_job() and process_jobs_batch() in
-listings/shared/pipeline.py — the shared enrichment/filter pipeline that
+ingestion/processing/pipeline.py — the shared enrichment/filter pipeline that
 every API-based fetcher hands off to.
 
 Guards:
@@ -13,7 +13,9 @@ Guards:
   - Small-batch (< 300) path runs synchronously without needing an MP executor
 """
 
-from listings.shared.pipeline import process_single_job, process_jobs_batch
+import pytest
+
+from ingestion.processing.pipeline import process_single_job, process_jobs_batch
 
 
 # ─────────────────────────────────────────────────────────────
@@ -100,7 +102,7 @@ def test_process_single_job_strips_raw_description():
 
 def test_process_jobs_batch_empty_input_returns_empty_counts():
     result = process_jobs_batch([])
-    assert result == {"accepted": [], "tech_filtered": 0, "lang_filtered": 0}
+    assert result == {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0}
 
 
 def test_process_jobs_batch_counts_filters_correctly():
@@ -140,3 +142,63 @@ def test_process_jobs_batch_small_batch_runs_synchronously():
     # Not passing mp_executor — should still work fine
     result = process_jobs_batch(jobs)
     assert len(result["accepted"]) == 10
+
+
+# ─────────────────────────────────────────────────────────────
+# Company text repeated in every posting
+# ─────────────────────────────────────────────────────────────
+
+INTRO = "<p>We are a defense company using computer vision to protect people around the world.</p>"
+
+
+def _company_jobs(count, extra=lambda i: "", company="Acme"):
+    return [
+        {"source": "greenhouse", "company": company, "title": f"Software Engineer {i}", "location": "",
+         "raw_description": f"{INTRO}<ul><li>Team {i} builds software in Python</li>{extra(i)}</ul>"}
+        for i in range(count)
+    ]
+
+
+def _skills(jobs):
+    return [set(j["required_skills"]) for j in process_jobs_batch(jobs)["accepted"]]
+
+
+def test_skills_from_a_repeated_company_intro_are_dropped():
+    assert _skills(_company_jobs(6)) == [{"Python"}] * 6
+
+
+def test_skill_stays_when_the_job_itself_asks_for_it():
+    jobs = _company_jobs(6, lambda i: "<li>Computer vision research</li>" if i == 0 else "")
+    assert _skills(jobs) == [{"Python", "Computer Vision"}] + [{"Python"}] * 5
+
+
+def test_requirement_shared_by_most_jobs_stays():
+    jobs = _company_jobs(6, lambda i: "<li>Production Kubernetes experience</li>" if i < 4 else "")
+    assert [("Kubernetes" in s) for s in _skills(jobs)] == [True] * 4 + [False] * 2
+
+
+@pytest.mark.parametrize("bullet", [
+    "Experience with Kubernetes", "3+ years of Kubernetes", "Strong Kubernetes skills",
+    "Proficiency in Kubernetes.", "Production Kubernetes experience",
+])
+def test_requirement_shared_by_every_job_stays(bullet):
+    jobs = _company_jobs(6, lambda i: f"<li>{bullet}</li>")
+    assert all("Kubernetes" in s for s in _skills(jobs))
+
+
+def test_other_bullet_in_every_job_is_dropped():
+    jobs = _company_jobs(6, lambda i: "<li>Join the company that created Kubernetes</li>")
+    assert _skills(jobs) == [{"Python"}] * 6
+
+
+def test_repeated_tech_stack_stays():
+    jobs = _company_jobs(6, lambda i: "<li>Our stack: Kafka, Redis, Docker, Terraform</li>")
+    assert all({"Kafka", "Redis", "Docker", "Terraform"} <= s for s in _skills(jobs))
+
+
+def test_few_jobs_are_not_enough_to_spot_company_text():
+    assert _skills(_company_jobs(3)) == [{"Python", "Computer Vision"}] * 3
+
+
+def test_helper_field_is_not_left_on_the_job():
+    assert all("skill_lines" not in j for j in process_jobs_batch(_company_jobs(6))["accepted"])

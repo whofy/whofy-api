@@ -1,4 +1,4 @@
-"""Regression guards for pipeline/dedupe_jobs.py (C-03).
+"""Regression guards for maintenance/dedupe_jobs.py (C-03).
 
 canonical_fingerprint is normalized(company + title + location). It carries
 no notion of *which posting* a row is, so grouping on it alone treated
@@ -13,101 +13,89 @@ genuinely distinct requisitions as duplicates:
 Dedup is now cross-source only: a group must span 2+ sources, and only rows
 from the losing sources are removed.
 """
-from datetime import datetime, timezone
+import psycopg
 
-import pytest
-
-from pipeline.dedupe_jobs import dedupe
-
-
-FP = "acme||softwareengineer||bengaluruindia"
+from config.settings import settings
+from ingestion.processing.storage import _canonical_fingerprint
+from maintenance.dedupe_jobs import dedupe
 
 
-def _row(source, source_job_id, fingerprint=FP, last_seen_at=None):
-    return {
-        "source": source,
-        "source_job_id": source_job_id,
-        "canonical_fingerprint": fingerprint,
-        "company": "Acme",
-        "title": "Software Engineer",
-        "location": "Bengaluru, India",
-        "last_seen_at": last_seen_at or datetime.now(timezone.utc),
-    }
+def _add(pg, source, source_job_id, title="Software Engineer"):
+    return pg.execute(
+        """
+        insert into public.jobs (source_id, source_job_id, canonical_fingerprint, title, company,
+                                 location, apply_url, work_type, experience_level)
+        values (%s, %s, %s, %s, 'Acme', 'Bengaluru, India', 'u', 'Remote', 'Senior')
+        returning id
+        """,
+        (source, source_job_id, _canonical_fingerprint("Acme", title, "Bengaluru, India"), title),
+    ).fetchone()["id"]
 
 
-def test_distinct_requisitions_from_one_source_are_never_deleted(mock_sync_db):
+def _left(pg):
+    return {r["source_job_id"] for r in pg.execute("select source_job_id from public.jobs")}
+
+
+def _dedupe(pg, **kwargs):
+    """dedupe() gets plain-tuple rows in production, so give it the same here."""
+    with psycopg.connect(settings.database_url) as conn:
+        return dedupe(conn, **kwargs)
+
+
+def test_distinct_requisitions_from_one_source_are_never_deleted(pg):
     """Three separate Greenhouse reqs, same title/location — all must survive."""
-    mock_sync_db.jobs.insert_many([
-        _row("greenhouse", "gh_1"),
-        _row("greenhouse", "gh_2"),
-        _row("greenhouse", "gh_3"),
-    ])
-
-    groups, deleted = dedupe(mock_sync_db)
-
-    assert deleted == 0
-    assert mock_sync_db.jobs.count_documents({}) == 3
+    for i in range(3):
+        _add(pg, "greenhouse", f"gh_{i}")
+    assert _dedupe(pg) == (0, 0)
+    assert len(_left(pg)) == 3
 
 
-def test_same_job_on_two_sources_collapses_to_the_preferred_source(mock_sync_db):
+def test_same_job_on_two_sources_collapses_to_the_preferred_source(pg):
     """Greenhouse outranks Ashby, so the Ashby copy goes."""
-    mock_sync_db.jobs.insert_many([
-        _row("greenhouse", "gh_1"),
-        _row("ashby", "ash_1"),
-    ])
-
-    groups, deleted = dedupe(mock_sync_db)
-
-    assert groups == 1
-    assert deleted == 1
-    remaining = list(mock_sync_db.jobs.find({}))
-    assert len(remaining) == 1
-    assert remaining[0]["source"] == "greenhouse"
+    _add(pg, "ashby", "ash_1")
+    _add(pg, "greenhouse", "gh_1")
+    assert _dedupe(pg) == (1, 1)
+    assert _left(pg) == {"gh_1"}
 
 
-def test_cross_source_dedup_keeps_all_rows_of_the_winning_source(mock_sync_db):
-    """
-    The combined case, and the one the old code got wrong: two distinct
-    Greenhouse reqs plus one Ashby duplicate. Only the Ashby row is redundant
-    — both Greenhouse rows are real, separate jobs.
-    """
-    mock_sync_db.jobs.insert_many([
-        _row("greenhouse", "gh_1"),
-        _row("greenhouse", "gh_2"),
-        _row("ashby", "ash_1"),
-    ])
-
-    groups, deleted = dedupe(mock_sync_db)
-
-    assert deleted == 1
-    survivors = {d["source"] for d in mock_sync_db.jobs.find({})}
-    assert survivors == {"greenhouse"}
-    assert mock_sync_db.jobs.count_documents({}) == 2
+def test_cross_source_dedup_keeps_all_rows_of_the_winning_source(pg):
+    """Two distinct Greenhouse reqs plus one Ashby duplicate: only Ashby goes."""
+    _add(pg, "greenhouse", "gh_1")
+    _add(pg, "greenhouse", "gh_2")
+    _add(pg, "ashby", "ash_1")
+    assert _dedupe(pg) == (1, 1)
+    assert _left(pg) == {"gh_1", "gh_2"}
 
 
-def test_different_fingerprints_are_left_alone(mock_sync_db):
-    """Different company/title/location — not duplicates by any definition."""
-    mock_sync_db.jobs.insert_many([
-        _row("greenhouse", "gh_1", fingerprint="acme||engineer||london"),
-        _row("ashby", "ash_1", fingerprint="other||designer||berlin"),
-    ])
-
-    groups, deleted = dedupe(mock_sync_db)
-
-    assert groups == 0
-    assert deleted == 0
-    assert mock_sync_db.jobs.count_documents({}) == 2
+def test_different_jobs_are_left_alone(pg):
+    _add(pg, "greenhouse", "gh_1", title="Engineer")
+    _add(pg, "ashby", "ash_1", title="Designer")
+    assert _dedupe(pg) == (0, 0)
+    assert len(_left(pg)) == 2
 
 
-def test_dry_run_reports_without_deleting(mock_sync_db):
-    """--dry-run must leave the collection untouched."""
-    mock_sync_db.jobs.insert_many([
-        _row("greenhouse", "gh_1"),
-        _row("ashby", "ash_1"),
-    ])
+def test_a_saved_copy_is_never_deleted(pg):
+    _add(pg, "greenhouse", "gh_1")
+    saved = _add(pg, "adzuna", "adz_1")
+    user = pg.execute(
+        "insert into auth.users (id, email) values (gen_random_uuid(), 'a@example.com') returning id"
+    ).fetchone()["id"]
+    pg.execute("insert into public.saved_jobs (user_id, job_id) values (%s, %s)", (user, saved))
+    assert _dedupe(pg) == (1, 0)
+    assert _left(pg) == {"gh_1", "adz_1"}
 
-    groups, deleted = dedupe(mock_sync_db, dry_run=True)
 
-    assert groups == 1
-    assert deleted == 0
-    assert mock_sync_db.jobs.count_documents({}) == 2
+def test_a_save_during_the_run_does_not_stop_the_other_deletions(pg, save_during):
+    """It used to fail with ForeignKeyViolation, which undid every deletion."""
+    _add(pg, "greenhouse", "gh_1")
+    saved = _add(pg, "adzuna", "adz_saved")
+    _add(pg, "adzuna", "adz_other")
+    assert save_during(saved, lambda: _dedupe(pg)) == (1, 1)
+    assert _left(pg) == {"gh_1", "adz_saved"}
+
+
+def test_dry_run_reports_without_deleting(pg):
+    _add(pg, "greenhouse", "gh_1")
+    _add(pg, "ashby", "ash_1")
+    assert _dedupe(pg, dry_run=True) == (1, 0)
+    assert len(_left(pg)) == 2

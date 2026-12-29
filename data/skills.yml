@@ -1,6 +1,14 @@
-# Skill vocabulary consumed by listings/shared/enrich.py
+# Skill vocabulary consumed by ingestion/processing/enrich.py
 # - skills: main vocabulary matched case-insensitively
 # - case_sensitive: short/ambiguous names matched with exact case only
+# The four lists at the end stop ordinary words in job text from being read as
+# skills. A new skill that is also an ordinary word belongs in one of them too:
+# - exact_name: counts when spelled exactly like this ("Spark", not "spark"),
+#   or in any spelling when it is listed next to another skill
+# - needs_context: counts only when spelled exactly like this AND listed next to
+#   another skill, or after words like "experience with" ("Python, Go", not "Go")
+# - phrases: wording that always means the skill
+# - not_skills: wording that never does (regular expressions, exact case)
 # Add new entries here. No code change needed.
 
 skills:
@@ -961,3 +969,275 @@ case_sensitive:
 - V
 - Yii
 - Zig
+
+exact_name:
+- React
+- Angular
+- Rails
+- Salesforce
+- Workday
+- Confluence
+- Spark
+- Swift
+- Rust
+- Ruby
+- Flask
+- Ionic
+- Flutter
+- Cypress
+- Packer
+- Slack
+- Zoom
+- Excel
+- Stripe
+- Helm
+- Puppet
+- Chef
+- Hive
+- Presto
+- Celery
+- Insomnia
+- Thrift
+- Bootstrap
+- Snowflake
+- Synapse
+- Athena
+- Kinesis
+- Lambda
+- Looker
+- Tableau
+- Selenium
+- Puppeteer
+- Sketch
+- Oracle
+- SAFe
+- IDS
+- IPS
+- AES
+- PAM
+- SCA
+- SOAR
+- GAN
+- VAE
+- RAG
+- DAO
+- ARM
+- CDC
+- CDK
+- ECS
+- SNS
+- SSE
+- SWC
+- SWR
+- F5
+- ORC
+- BERT
+- SOAP
+- WAF
+- Yii
+- Postman
+- Illustrator
+- Bedrock
+- Canva
+- Plaid
+- Discord
+- Miro
+- Asana
+- Trello
+- Bitcoin
+- Ethereum
+- Julia
+- Racket
+- Gatsby
+- Juniper
+- Pulsar
+- Sass
+- JAX
+- ROS
+- Tornado
+- Vagrant
+- Shell
+
+needs_context:
+- C
+- Go
+- R
+- V
+- Ada
+- Bun
+- Chi
+- Gin
+- Lit
+- Nim
+- Pig
+- Koa
+- Zig
+- LESS
+- Scheme
+- Crystal
+- Dart
+- Assembly
+- Apex
+- Cairo
+- Delphi
+- Pascal
+- Prolog
+- Stencil
+- Remix
+- Astro
+- Inferno
+- Recoil
+- Emotion
+- Parcel
+- Babel
+- Leaflet
+- Phaser
+- Turbo
+- Stimulus
+- Express
+- Pyramid
+- Spring
+- Slim
+- Echo
+- Fiber
+- Buffalo
+- Rocket
+- Warp
+- Phoenix
+- Apollo
+- Neon
+- Aurora
+- Neptune
+- Druid
+- Realm
+- Storm
+- Beam
+- Render
+- Railway
+- Consul
+- Vault
+- Nomad
+- Flux
+- Envoy
+- Apache
+- Bamboo
+- Alpine
+- Loki
+- Aqua
+- Prefect
+- Starburst
+- Bull
+- Arrow
+- Transformer
+- Triton
+- Comet
+- Cohere
+- Mistral
+- Chroma
+- Capacitor
+- Cordova
+- Expo
+- Jest
+- Mocha
+- Chai
+- Jasmine
+- Karma
+- Cucumber
+- Behave
+- Karate
+- Newman
+- Locust
+- Artillery
+- Gatling
+- Allure
+- Zephyr
+- Pact
+- Unity
+- Blueprints
+- Metal
+- Photon
+- Mirror
+- Maya
+- Framer
+- Ghost
+- Sanity
+- Medusa
+- Lightning
+- Heap
+- Segment
+- Linear
+- Notion
+- Shortcut
+- Foundry
+- Truffle
+- Cosmos
+- Polygon
+- Avalanche
+- Optimism
+- Anchor
+- Domo
+- Cesium
+- Caffe
+- Sinatra
+- Caddy
+- Hapi
+- Luigi
+- Prettier
+- Sensu
+- Palo Alto
+
+phrases:
+  Go: ['Go Engineer', 'Go Developer', 'Go Programmer', 'Go Backend', 'Backend Go', '(Go)']
+  C: ['Embedded C', 'ANSI C', 'C Developer', 'C Programmer']
+  R: ['R Shiny', 'RStudio', 'R Developer', 'R Programmer']
+  LESS: ['Less.js']
+  Shell: ['shell script', 'shell scripts', 'shell scripting', 'Unix shell', 'Linux shell']
+  Assembly: ['assembly language', 'assembly code', 'x86 assembly', 'ARM assembly']
+  Spring: ['Spring Framework', 'Spring MVC', 'Spring Cloud', 'Spring Security']
+  Express: ['Express.js', 'ExpressJS']
+  Unity: ['Unity3D', 'Unity Engine', 'Unity Developer', 'Unity Engineer']
+  Excel: ['MS Excel', 'Microsoft Excel', 'excel spreadsheet', 'excel spreadsheets']
+  Apache: ['Apache HTTP Server', 'Apache Web Server', 'Apache httpd', 'Apache Tomcat']
+  Consul: ['HashiCorp Consul']
+  Nomad: ['HashiCorp Nomad']
+  Palo Alto: ['Palo Alto Networks', 'Palo Alto firewall', 'Palo Alto firewalls']
+  Aurora: ['AWS Aurora', 'Amazon Aurora', 'Aurora PostgreSQL', 'Aurora MySQL']
+  Neptune: ['Amazon Neptune', 'AWS Neptune']
+  Lightning: ['Lightning Web Component', 'Lightning Web Components', 'Salesforce Lightning']
+  Apex: ['Salesforce Apex']
+  Foundry: ['Palantir Foundry']
+  Beam: ['Apache Beam']
+  Storm: ['Apache Storm']
+  Druid: ['Apache Druid']
+  Arrow: ['Apache Arrow']
+  Pig: ['Apache Pig']
+  Phoenix: ['Phoenix LiveView', 'Phoenix Framework']
+  Realm: ['Realm Database']
+  Apollo: ['Apollo GraphQL', 'Apollo Server']
+  Pyramid: ['Python Pyramid']
+  Render: ['Render.com']
+  Segment: ['Segment.io', 'Segment CDP']
+  Heap: ['Heap Analytics']
+  Maya: ['Autodesk Maya']
+  Capacitor: ['CapacitorJS', 'Ionic Capacitor']
+  Envoy: ['Envoy Proxy']
+
+not_skills:
+- 'Unity (?:Catalog|AI)'
+- 'Rocket (?:Lab|Motor|Engine)s?'
+- 'Spring (?:19|20)\d\d'
+- 'Spring Health'
+- '(?:Fall|Summer|Winter|Autumn)[ ,/]+(?:and |or )?Spring'
+- 'Spring[ ,/]+(?:and |or )?(?:Fall|Summer|Winter|Autumn|Semester|Break)'
+- '[Gg]o[- ][Tt]o(?:[- ][Mm]arket)?'
+- 'USB[- ]C'
+- '(?:Series|Class|Vitamin|Type|Level|Grade) [CRV]'
+- 'C[- ](?:[Ll]evel|[Ss]uite)'
+- 'Apache(?= [A-Z])'
+- 'React (?:to|quickly|swiftly|promptly|and respond)'
+- 'Excel (?:in|at|as) (?:a|an|the|our|your|this|working|building)'
+- '(?:Bank|Payment|Payments) Rails'
+- 'Palo Alto, C(?:A|alifornia)'
+- 'Slack (?:channel|channels|message|messages)'
+- 'Zoom (?:call|calls|interview|interviews|meeting|meetings|video)'
+- 'Linear (?:Algebra|Regression|Programming|Systems?|Models?)'

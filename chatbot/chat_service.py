@@ -1,3 +1,8 @@
+"""The chatbot on the website: its instructions, and the call to the AI.
+
+The chatbot can't look up jobs, accounts or resumes. It only knows what is written
+in SYSTEM_PROMPT below, plus the messages of the current chat.
+"""
 import logging
 from groq import AsyncGroq, APIError, RateLimitError
 from fastapi import HTTPException
@@ -5,8 +10,17 @@ from config.settings import settings
 
 logger = logging.getLogger(__name__)
 
-CHAT_MODEL = "qwen/qwen3.8-27b"
+CHAT_MODEL = "qwen/qwen3.8-27b"  # not the resume model: Groq limits each model separately
 
+# When something changes on the website, change it here too, or the chatbot tells
+# people something wrong. The "14 days" is checked by tests/test_retention.py.
+#
+# Not true today, to be corrected:
+# - It says the experience level is read from the resume. Only the skills and
+#   location are.
+# - It suggests the search bar for finding a company. The search only looks at job
+#   titles and skills.
+# - Workday, We Work Remotely and Hacker News are not in the daily run.
 SYSTEM_PROMPT = """You are Whofy Assistant — a chatbot embedded in a job-matching platform called Whofy.
 
 STRICT RULE — YOU MUST FOLLOW THIS:
@@ -36,8 +50,8 @@ Here is how Whofy works — use this knowledge to answer user questions:
 **How resume matching works (technical process):**
 1. The resume file is uploaded and text is extracted (PyMuPDF for PDFs, python-docx for DOCX files)
 2. The extracted text is sent to AI which identifies: skills, location, and experience level
-3. The extracted skills are used to search the jobs database using text-based matching
-4. Jobs are scored by how many of the user's skills appear in the job title and description
+3. The extracted skills are compared with the skills each job asks for
+4. Jobs are scored by how many of the user's skills they ask for
 5. Results are sorted by match count (most matching skills first), with ties broken by recency
 
 **Job sources:**
@@ -88,6 +102,7 @@ _groq_client: AsyncGroq | None = None
 
 
 def _get_groq_client() -> AsyncGroq:
+    """The connection to Groq. Made once, at the first chat message."""
     global _groq_client
     if _groq_client is None:
         api_key = settings.groq_chatbot_api_key
@@ -102,6 +117,10 @@ def _get_groq_client() -> AsyncGroq:
 
 
 async def get_chat_response(message: str, history: list[dict]) -> str:
+    """The chatbot's answer to one message.
+
+    The AI remembers nothing between messages, so the website sends the earlier ones
+    along as `history`: [{"from": "user" or "bot", "text": "..."}]."""
     client = _get_groq_client()
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
@@ -114,8 +133,8 @@ async def get_chat_response(message: str, history: list[dict]) -> str:
         response = await client.chat.completions.create(
             model=CHAT_MODEL,
             messages=messages,
-            temperature=0.3,
-            max_tokens=500,
+            temperature=0.3,  # low: steady answers, little invention
+            max_tokens=500,  # keeps answers short and saves quota
         )
     except RateLimitError as e:
         logger.error(f"[Chatbot] ERROR: Groq API rate limit reached: {e}")

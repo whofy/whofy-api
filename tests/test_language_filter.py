@@ -1,22 +1,19 @@
 """
 Tests for the English-only language filter used by ingestion.
 
-Two functions of the same name exist:
-  - listings.shared.pipeline._is_non_english(title, desc) — called during batch
-    enrichment; returns True if the text is detectably non-English.
-  - listings.shared.storage._is_non_english(job) — called during save; short-
-    circuits to False if the job already has `lang_checked=True`.
+is_non_english() in checks.py is called once per job by the pipeline, which then
+sets `lang_checked`. save_jobs only checks jobs without that flag.
 """
 
-from listings.shared.pipeline import _is_non_english as pipeline_is_non_english
-from listings.shared.storage import _is_non_english as storage_is_non_english
+from ingestion.processing.checks import is_non_english
+from ingestion.processing.storage import save_jobs
 
 
 # ─────────────────────────────────────────────────────────────
-# pipeline._is_non_english (title, desc) → bool
+# is_non_english (title, description) → bool
 # ─────────────────────────────────────────────────────────────
 
-def test_pipeline_english_text_is_not_non_english():
+def test_english_text_is_not_non_english():
     """A clearly English job description must NOT be flagged as non-English."""
     title = "Senior Software Engineer"
     desc = (
@@ -24,62 +21,65 @@ def test_pipeline_english_text_is_not_non_english():
         "team. You will design and implement scalable microservices using Python "
         "and PostgreSQL. Strong communication skills and a passion for clean code required."
     )
-    assert pipeline_is_non_english(title, desc) is False
+    assert is_non_english(title, desc) is False
 
 
-def test_pipeline_spanish_text_is_non_english():
+def test_spanish_text_is_non_english():
     title = "Ingeniero de Software"
     desc = (
         "Buscamos un ingeniero de software con experiencia en desarrollo backend "
         "para unirse a nuestro equipo. Se requiere conocimiento sólido de Python "
         "y bases de datos relacionales, así como habilidades de comunicación."
     )
-    assert pipeline_is_non_english(title, desc) is True
+    assert is_non_english(title, desc) is True
 
 
-def test_pipeline_german_text_is_non_english():
+def test_german_text_is_non_english():
     title = "Softwareentwickler"
     desc = (
         "Wir suchen einen erfahrenen Softwareentwickler zur Verstärkung unseres "
         "Teams. Sie arbeiten mit modernen Technologien und entwickeln skalierbare "
         "Lösungen für unsere Kunden im Bereich der Cloud-Infrastruktur."
     )
-    assert pipeline_is_non_english(title, desc) is True
+    assert is_non_english(title, desc) is True
 
 
-def test_pipeline_empty_text_returns_false():
+def test_empty_text_returns_false():
     """No text at all → can't classify → don't reject."""
-    assert pipeline_is_non_english("", "") is False
+    assert is_non_english("", "") is False
+
+
+def test_only_the_start_of_the_description_is_read():
+    english = "We are looking for an experienced backend engineer to join our platform team. " * 8
+    german = "Wir suchen einen erfahrenen Softwareentwickler zur Verstärkung unseres Teams. " * 50
+    assert is_non_english("Software Engineer", english + german) is False
 
 
 # ─────────────────────────────────────────────────────────────
-# storage._is_non_english (job dict) — respects lang_checked flag
+# save_jobs — respects lang_checked flag
 # ─────────────────────────────────────────────────────────────
 
-def test_storage_skips_recheck_when_lang_checked_true():
-    """
-    A doc already marked lang_checked=True is trusted — no re-run of langdetect.
-    This is the optimization that dropped cleanup from 4min → 0.07s (per SPEC.md).
-    """
-    job = {
-        "title": "Ingeniero de Software",  # would be flagged non-English if checked
-        "description": "Buscamos un ingeniero con experiencia.",
-        "lang_checked": True,
-    }
-    assert storage_is_non_english(job) is False
-
-
-def test_storage_runs_langdetect_when_lang_checked_missing():
-    """
-    Legacy docs (before the lang_checked flag existed) should still be
-    checked and flagged if they turn out to be non-English.
-    """
-    job = {
-        "title": "Softwareentwickler",
+def _german_job(**extra):
+    return {
+        "source_job_id": "1", "title": "Softwareentwickler", "company": "TestCo",
+        "location": "Berlin, Germany", "apply_url": "https://example.com",
         "description": (
             "Wir suchen einen erfahrenen Softwareentwickler mit fundierten "
             "Kenntnissen in Python und modernen Cloud-Technologien."
         ),
-        # no lang_checked key at all
+        "required_skills": [], "work_type": "Remote", "experience_level": "Senior",
+        **extra,
     }
-    assert storage_is_non_english(job) is True
+
+
+def test_save_jobs_skips_recheck_when_lang_checked(pg):
+    """The pipeline already checked it: language detection is slow, so it runs once."""
+    result = save_jobs([_german_job(lang_checked=True)], source="greenhouse")
+    assert result["non_english_skipped"] == 0
+    assert result["upserted"] == 1
+
+
+def test_save_jobs_checks_the_language_without_the_flag(pg):
+    result = save_jobs([_german_job()], source="greenhouse")
+    assert result["non_english_skipped"] == 1
+    assert result["upserted"] == 0

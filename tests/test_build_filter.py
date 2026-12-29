@@ -1,125 +1,99 @@
-"""Tests for _build_filter — the translation layer from UI filter params to
-a MongoDB query document.
+"""Tests for the filters on /api/matches, run against real rows.
 
 Guards a few historical bugs:
-  - `posted` used to filter on `posted_at` alone, which never matches null.
-    Lever publishes no post date, so every Lever job vanished the moment a
-    user picked any Posted option.
-  - `$or` was written directly onto the filter dict, so a second clause
-    needing `$or` would silently overwrite the first. Location and posted
-    both need one.
-  - `location` used a case-insensitive regex on an unindexed 65k-doc
-    collection. It now uses indexed $all lookups against `location_tokens`
-    with a fallback for pre-backfill docs.
+  - Filtering on `posted_at` alone hid every Lever job, because Lever publishes
+    no post date.
+  - Picking a location and a date together silently dropped one of them.
+  - "Bengaluru, India" must stay one place, not "Bengaluru" or "India".
 """
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
-from fetch_api.jobs import _build_filter
-
-
-def _location_tokens_used(branch):
-    """Extract the primary $all token list from a location branch."""
-    for clause in branch.get("$or", []):
-        if "location_tokens" in clause and "$all" in clause["location_tokens"]:
-            return clause["location_tokens"]["$all"]
-    return None
+import pytest
 
 
-def test_empty_params_produce_empty_filter():
-    assert _build_filter(None, None) == {}
+@pytest.fixture
+def found(client):
+    def _found(**filters):
+        body = client.get("/api/matches", params=filters).json()
+        assert body["total"] == len(body["jobs"])
+        return {j["title"] for j in body["jobs"]}
+    return _found
 
 
-def test_single_source_is_scalar_multi_is_in():
-    assert _build_filter("lever", None)["source"] == "lever"
-    assert _build_filter("lever|ashby", None)["source"] == {"$in": ["lever", "ashby"]}
+def _ago(days):
+    return datetime.now(timezone.utc) - timedelta(days=days)
 
 
-def test_single_location_tokenizes_and_uses_all_on_indexed_field():
-    filt = _build_filter(None, "Bengaluru, India")
-    branch = filt["$and"][0]
-    tokens = _location_tokens_used(branch)
-    assert tokens == ["bengaluru", "india"], "compound location must produce both tokens"
+def test_no_filters_returns_everything(found, seed_job):
+    seed_job(title="A")
+    seed_job(title="B")
+    assert found() == {"A", "B"}
 
 
-def test_single_location_keeps_legacy_regex_fallback_for_pre_backfill_docs():
-    """Backfill script populates location_tokens on old docs. Until that
-    runs, the fallback branch keeps results correct — just slower for
-    those specific docs. Once backfill is done the fallback is dead code."""
-    filt = _build_filter(None, "Bengaluru, India")
-    branches = filt["$and"][0]["$or"]
-
-    fallback = next(b for b in branches if "location" in b)
-    assert fallback["location_tokens"] == {"$exists": False}
-    assert "$regex" in fallback["location"]
+def test_source_one_or_several(found, seed_job):
+    for source in ("lever", "ashby", "adzuna"):
+        seed_job(title=source, source_id=source)
+    assert found(source="lever") == {"lever"}
+    assert found(source="lever|ashby") == {"lever", "ashby"}
 
 
-def test_location_splits_on_pipe_only_so_city_commas_survive():
-    """"Bengaluru, India" must stay one value — splitting on comma would
-    produce two broken fragments that match nothing."""
-    filt = _build_filter(None, "Bengaluru, India|Remote")
-    # Two selections → wrapped in $or.
-    outer = filt["$and"][0]["$or"]
-    assert len(outer) == 2
-
-    token_sets = [_location_tokens_used(b) for b in outer]
-    assert ["bengaluru", "india"] in token_sets
-    assert ["remote"] in token_sets
+def test_work_type_and_experience(found, seed_job):
+    seed_job(title="A", work_type="Remote", experience_level="Junior")
+    seed_job(title="B", work_type="Hybrid", experience_level="Senior")
+    seed_job(title="C", work_type="On-site", experience_level="Junior")
+    assert found(type="Remote") == {"A"}
+    assert found(type="Remote|Hybrid") == {"A", "B"}
+    assert found(experience="Junior") == {"A", "C"}
+    assert found(type="Remote|Hybrid", experience="Junior") == {"A"}
 
 
-def test_work_type_and_experience_map_to_their_mongo_fields():
-    filt = _build_filter(None, None, "Remote", "Junior")
-    assert filt["work_type"] == "Remote"
-    assert filt["experience_level"] == "Junior"
-
-    filt = _build_filter(None, None, "Remote|Hybrid", "Junior|Senior")
-    assert filt["work_type"] == {"$in": ["Remote", "Hybrid"]}
-    assert filt["experience_level"] == {"$in": ["Junior", "Senior"]}
+def test_city_and_country_must_both_match(found, seed_job):
+    seed_job(title="blr", location="Bengaluru, India")
+    seed_job(title="pune", location="Pune, India")
+    seed_job(title="both", location="Berlin, Germany; Pune, India")
+    assert found(location="Pune, India") == {"pune", "both"}
+    assert found(location="india") == {"blr", "pune", "both"}
 
 
-def test_posted_keeps_undated_jobs_via_added_at_fallback():
-    """Regression: filtering on posted_at alone hid every Lever job."""
-    filt = _build_filter(None, None, posted="week")
-    branches = filt["$and"][0]["$or"]
-
-    assert len(branches) == 2
-    assert isinstance(branches[0]["posted_at"]["$gte"], datetime)
-    # Undated jobs survive, judged by when we first ingested them.
-    assert branches[1]["posted_at"] is None
-    assert isinstance(branches[1]["added_at"]["$gte"], datetime)
+def test_several_locations_mean_any_of_them(found, seed_job):
+    seed_job(title="blr", location="Bengaluru, India")
+    seed_job(title="remote", location="Remote")
+    seed_job(title="berlin", location="Berlin, Germany")
+    assert found(location="Bengaluru, India|Remote") == {"blr", "remote"}
 
 
-def test_unknown_posted_value_is_ignored():
-    assert _build_filter(None, None, posted="yesteryear") == {}
+def test_posted_uses_added_at_when_the_source_gives_no_date(found, seed_job):
+    seed_job(title="new", posted_at=_ago(2))
+    seed_job(title="old", posted_at=_ago(10), added_at=_ago(1))
+    seed_job(title="undated new", posted_at=None, added_at=_ago(2))
+    seed_job(title="undated old", posted_at=None, added_at=_ago(10))
+    assert found(posted="week") == {"new", "undated new"}
 
 
-def test_multi_location_and_posted_coexist():
-    """Regression: both need $or. Writing $or directly onto the filter meant
-    the second one silently erased the first."""
-    filt = _build_filter(None, "Remote|Berlin, Germany", posted="today")
-
-    assert "$or" not in filt, "clauses must be nested under $and, not top-level $or"
-    assert len(filt["$and"]) == 2, "location and posted must BOTH survive"
-
-    # One clause holds the two-branch location $or (each branch itself an
-    # $or of fast/fallback), the other holds the posted-date $or. Walk the
-    # tree looking for either shape.
-    def _any_key_in(node, key):
-        if isinstance(node, dict):
-            if key in node:
-                return True
-            return any(_any_key_in(v, key) for v in node.values())
-        if isinstance(node, list):
-            return any(_any_key_in(v, key) for v in node)
-        return False
-
-    assert _any_key_in(filt["$and"], "location_tokens"), "location branch missing"
-    assert _any_key_in(filt["$and"], "posted_at"), "posted branch missing"
+def test_unknown_posted_value_is_ignored(found, seed_job):
+    seed_job(title="A", posted_at=_ago(13))
+    assert found(posted="yesteryear") == {"A"}
 
 
-def test_all_filters_together():
-    filt = _build_filter("lever|ashby", "Remote|Pune, India", "Hybrid", "Senior", "month")
+def test_all_filters_together(found, seed_job):
+    match = dict(source_id="lever", location="Pune, India", work_type="Hybrid", experience_level="Senior")
+    seed_job(title="yes", **match)
+    seed_job(title="other place", **{**match, "location": "Berlin, Germany"})
+    seed_job(title="too old", **match, posted_at=_ago(9))
+    seed_job(title="other type", **{**match, "work_type": "Remote"})
+    assert found(source="lever|ashby", location="Remote|Pune, India", type="Hybrid",
+                 experience="Senior", posted="week") == {"yes"}
 
-    assert filt["source"] == {"$in": ["lever", "ashby"]}
-    assert filt["work_type"] == "Hybrid"
-    assert filt["experience_level"] == "Senior"
-    assert len(filt["$and"]) == 2
+
+def test_expired_jobs_are_hidden(found, seed_job):
+    seed_job(title="live")
+    seed_job(title="gone", expired_at=_ago(1))
+    assert found() == {"live"}
+
+
+def test_filter_text_cannot_change_the_query(found, seed_job):
+    seed_job(title="A")
+    evil = "x'); delete from public.jobs; --"
+    for name in ("source", "location", "type", "experience", "posted", "skills", "sort"):
+        found(**{name: evil})
+    assert found() == {"A"}
