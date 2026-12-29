@@ -252,3 +252,10 @@ def test_cleanup_keeps_a_saved_job_and_marks_it_expired(pg):
     cleaned = cleanup_old_data()
     assert (cleaned["expired"], cleaned["deleted"]) == (1, 0)
     assert _one(pg)["expired_at"] is not None
+
+
+def test_cleanup_marks_a_job_that_is_saved_while_it_runs(pg, save_during):
+    job_id = _add(pg, "saved right now", last_seen_days=15)
+    cleaned = save_during(job_id, cleanup_old_data)
+    assert (cleaned["expired"], cleaned["deleted"]) == (1, 0)
+    assert _one(pg)["expired_at"] is not None

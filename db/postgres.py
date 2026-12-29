@@ -9,6 +9,7 @@ There are two ways in:
 from functools import lru_cache
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -22,8 +23,10 @@ def _connection_args() -> tuple[str, dict]:
         raise RuntimeError("DATABASE_URL environment variable is not set")
     options = {"connect_timeout": 20}
     if ".supabase.com" in url:
-        # Never let the password travel unencrypted if TLS negotiation fails.
-        options["sslmode"] = "require"
+        # Never let the password travel unencrypted if TLS negotiation fails. Options
+        # win over the address, so a stricter choice in the address is left alone.
+        if conninfo_to_dict(url).get("sslmode") not in ("verify-ca", "verify-full"):
+            options["sslmode"] = "require"
     return url, options
 
 

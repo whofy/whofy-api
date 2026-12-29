@@ -98,6 +98,9 @@ def dedupe(conn, dry_run: bool = False) -> tuple[int, int]:
         return groups, 0
 
     print(f"Found {groups} cross-source duplicate groups with {len(ids)} redundant rows...")
+    # Lock the jobs first, in a statement of its own. The delete then sees every save
+    # made until now. Without it, one save at the wrong moment undid the whole run.
+    conn.execute("select id from public.jobs where id = any(%s) order by id for update", (ids,))
     deleted = conn.execute(
         """
         delete from public.jobs j

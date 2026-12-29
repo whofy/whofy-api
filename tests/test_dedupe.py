@@ -85,6 +85,15 @@ def test_a_saved_copy_is_never_deleted(pg):
     assert _left(pg) == {"gh_1", "adz_1"}
 
 
+def test_a_save_during_the_run_does_not_stop_the_other_deletions(pg, save_during):
+    """It used to fail with ForeignKeyViolation, which undid every deletion."""
+    _add(pg, "greenhouse", "gh_1")
+    saved = _add(pg, "adzuna", "adz_saved")
+    _add(pg, "adzuna", "adz_other")
+    assert save_during(saved, lambda: _dedupe(pg)) == (1, 1)
+    assert _left(pg) == {"gh_1", "adz_saved"}
+
+
 def test_dry_run_reports_without_deleting(pg):
     _add(pg, "greenhouse", "gh_1")
     _add(pg, "ashby", "ash_1")

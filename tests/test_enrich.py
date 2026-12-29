@@ -6,6 +6,8 @@ required_skills on every ingested job. If these break, every fetcher's output
 degrades silently — no source failures, just bad data downstream.
 """
 
+import time
+
 import pytest
 
 from ingestion.processing.enrich import (
@@ -86,6 +88,8 @@ def test_extract_skills_deduplicates():
     "Able to react quickly and spark new ideas",
     "Cycle to work scheme",
     "Offices in Palo Alto, Aurora and Phoenix",
+    "Vehicle Assembly experience",
+    "Foundry experience",
 ])
 def test_ordinary_words_are_not_skills(text):
     assert extract_required_skills("", text) == []
@@ -109,14 +113,40 @@ def test_ordinary_words_are_not_skills(text):
     ("Apache Kafka", ["Kafka"]),
     ("Nginx, Apache", ["Nginx", "Apache"]),
     ("Kafka, Valkey, Aurora", ["Kafka", "Aurora"]),
+    ("Strong Go skills", ["Go"]),
+    ("Deep Go expertise", ["Go"]),
+    ("Aurora PostgreSQL and AWS Aurora", ["Aurora", "PostgreSQL", "AWS"]),
+    ("Salesforce Lightning developer", ["Lightning", "Salesforce"]),
+    ("Apex and Lightning Web Components", ["Apex", "Lightning"]),
+    ("Apache Beam", ["Beam"]),
+    ("Apache Iceberg tables", ["Apache Iceberg"]),
 ])
 def test_ambiguous_skills_count_when_the_context_is_technical(text, skills):
     assert sorted(extract_required_skills("", text)) == sorted(skills)
 
 
+def test_every_apache_name_in_the_skill_list_is_found():
+    """The rule that reads "Apache Kafka" as only Kafka must not hide these."""
+    from ingestion.processing import enrich
+    known = {name: skill for name, skill in (enrich._EVERY_SKILL | enrich._PHRASES).items()
+             if name.startswith("apache ")}
+    assert known
+    for name, skill in known.items():
+        assert extract_required_skills("", f"Experience with {name.title()}") == [skill]
+
+
+@pytest.mark.parametrize("text", ["+", "etc.", "e.g."])
+def test_a_long_run_of_joining_words_is_quick(text):
+    """20,000 of these took from 6 seconds to a minute before."""
+    start = time.perf_counter()
+    extract_required_skills("", f"Python {text * 20000}! spark")
+    assert time.perf_counter() - start < 3
+
+
 def test_company_name_is_not_a_skill_unless_asked_for():
     assert extract_required_skills("", "About MongoDB", "MongoDB") == []
     assert extract_required_skills("", "Experience with MongoDB", "MongoDB") == ["MongoDB"]
+    assert extract_required_skills("", "Help us grow MongoDB expertise", "MongoDB") == []
     assert extract_required_skills("", "About MongoDB", "Acme") == ["MongoDB"]
     assert extract_required_skills("", "We use Git daily", "GitLab") == ["Git"]
 

@@ -71,7 +71,10 @@ _ANY_SKILL = re.compile(
 # What can stand between two skills of one list: "Python, Go", "C and/or Rust",
 # or one name we don't know between commas: "Kafka, Valkey, Aurora".
 _JOINER = r"(?:[\s,;/|+&()•:]|\b(?:and|or|e\.g\.|eg|like|such as|etc)\b\.?)"
-_LIST_GAP = re.compile(rf"{_JOINER}+(?:[\w.+#-]+(?: [\w.+#-]+)?\s*[,/]{_JOINER}*)?", re.IGNORECASE)
+# The unknown name can't start with "+" and has a length limit. Without that, a long
+# run of "+" or "etc." in a job made this check very slow.
+_NAME = r"[\w.#-][\w.+#-]{0,40}(?: [\w.+#-]{1,41})?"
+_LIST_GAP = re.compile(rf"{_JOINER}+(?:{_NAME}\s*[,/]{_JOINER}*)?", re.IGNORECASE)
 
 # Words that show the next or previous word is a skill: "experience with Go",
 # "Go programming".
@@ -82,6 +85,10 @@ _CUE_BEFORE = re.compile(
     re.IGNORECASE,
 )
 _CUE_AFTER = re.compile(r"\s+(?:programming|(?:programming )?languages?|scripting|codebase|framework)\b", re.IGNORECASE)
+# "Strong Go skills". Not used for a company's own name ("grow Cloudflare expertise").
+# "Go experience" is left out on purpose: in real jobs that wording was "Vehicle
+# Assembly experience" and "Foundry experience", which are not software.
+_SKILL_WORD_AFTER = re.compile(r"\s+(?:skills?|expertise)\b", re.IGNORECASE)
 # "C-level", "R&D", "D.C.": part of a longer word, so not the skill. "Go-based"
 # can still be Go.
 _JOINED = re.compile(r"[-&.'’](?!based\b|like\b|lang\b)\w")
@@ -99,6 +106,17 @@ def canonical_skills(skill: str) -> list[str]:
     found = [_SKILL_CANONICAL[m.group().lower()] for m in _SKILL_PATTERN_CI.finditer(skill)]
     found += [m.group() for m in _SKILL_PATTERN_CS.finditer(skill)]
     return list(dict.fromkeys(found))
+
+
+# Skills named inside a phrase count too: "Aurora PostgreSQL" is Aurora and
+# PostgreSQL. Not the ones that need context, so "Apache Beam" is only Beam. Not
+# names of two words, so "Lightning Web Components" is not Web Components.
+_PHRASE_SKILLS = {
+    phrase: [skill] + [
+        s for s in canonical_skills(phrase) if s != skill and s not in _NEEDS_CONTEXT and " " not in s
+    ]
+    for phrase, skill in _PHRASES.items()
+}
 
 
 # Raised from 15 to 25 when the text index moved from `description` to
@@ -178,6 +196,15 @@ def detect_experience(title: str, description: str) -> str:
 
 # ── Finding skills in job text ──
 
+def _blank_non_skill(match: re.Match) -> str:
+    """Hide wording from the not_skills list, unless a longer known name starts
+    there: "Apache" goes in "Apache Kafka", but "Apache Iceberg" stays."""
+    known = _ANY_SKILL.match(match.string, match.start())
+    if known and known.end() > match.end():
+        return match.group()
+    return "\x00" * len(match.group())
+
+
 def _skills_in_line(line: str, company: str) -> list[str]:
     """The skills that one line of job text really asks for.
 
@@ -186,8 +213,8 @@ def _skills_in_line(line: str, company: str) -> list[str]:
     - listable: not sure yet, but it counts when a skill beside it in the same
       list counts. In "Python, Go", Python confirms Go."""
     # Blank out wording that never means a skill, such as "Go-to-market".
-    line = _NOT_SKILLS.sub(lambda m: "\x00" * len(m.group()), line)
-    found = []  # [start, end, skill, counts, may be confirmed by a neighbour]
+    line = _NOT_SKILLS.sub(_blank_non_skill, line)
+    found = []  # [start, end, skills, counts, may be confirmed by a neighbour]
     for m in _ANY_SKILL.finditer(line):
         text, start, end = m.group(), m.start(), m.end()
         phrase = _PHRASES.get(text.lower())
@@ -207,13 +234,15 @@ def _skills_in_line(line: str, company: str) -> list[str]:
                 line.strip(" •\t") == text
                 or _CUE_BEFORE.search(line[max(0, start - 60):start])
                 or _CUE_AFTER.match(line, end)
+                or (skill in _NEEDS_CONTEXT and _SKILL_WORD_AFTER.match(line, end))
             )
         # Every other skill counts, unless it is on the exact_name list and spelled
         # differently ("spark"). Then it needs a neighbour.
         else:
             counts = exact or skill not in _EXACT_NAME
             listable = counts or skill not in _CASE_SENSITIVE_SKILLS
-        found.append([start, end, skill, counts, listable])
+        skills = _PHRASE_SKILLS[text.lower()] if phrase else [skill]
+        found.append([start, end, skills, counts, listable])
 
     # A skill that counts confirms its neighbours in the same list, both ways.
     for pairs in (zip(found, found[1:]), zip(found[::-1], found[-2::-1])):
@@ -222,7 +251,7 @@ def _skills_in_line(line: str, company: str) -> list[str]:
                 left, right = sorted((known, other))
                 other[3] = bool(_LIST_GAP.fullmatch(line, left[1], right[0]))
 
-    return list(dict.fromkeys(f[2] for f in found if f[3]))
+    return list(dict.fromkeys(s for f in found if f[3] for s in f[2]))
 
 
 def skills_by_line(title: str, description: str, company: str = "") -> list[tuple[str, list[str]]]:

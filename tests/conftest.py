@@ -11,6 +11,8 @@ Key design notes:
   - Nothing is mocked below the API: `pg` is a real, throwaway Postgres built
     from supabase/migrations, and the app talks to it like it does to Supabase.
 """
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pgserver
@@ -82,6 +84,24 @@ def add_user(pg):
         pg.execute("insert into auth.users (id, email) values (%s, %s)", (user_id, email))
         return user_id
     return _add
+
+
+@pytest.fixture
+def save_during(pg, _postgres_url, add_user):
+    """Run `work` while somebody is halfway through saving a job. The save is
+    finished as soon as `work` waits for it. Returns what `work` returns."""
+    def _run(job_id, work):
+        user = add_user()
+        with ThreadPoolExecutor(1) as pool, psycopg.connect(_postgres_url) as saver:
+            saver.execute("insert into public.saved_jobs (user_id, job_id) values (%s, %s)", (user, job_id))
+            result = pool.submit(work)
+            waiting = "select count(*) as n from pg_stat_activity where wait_event_type = 'Lock'"
+            give_up = time.monotonic() + 10
+            while not result.done() and not pg.execute(waiting).fetchone()["n"] and time.monotonic() < give_up:
+                time.sleep(0.02)
+            saver.commit()
+            return result.result(timeout=10)
+    return _run
 
 
 # ─────────────────────────────────────────────────────────────
