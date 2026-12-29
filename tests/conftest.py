@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 
 
 from db.postgres import close_pool
-from listings.shared.storage import _tokenize_location
+from ingestion.processing.storage import _tokenize_location
 
 _MIGRATIONS = Path(__file__).parent.parent / "supabase" / "migrations"
 
@@ -92,14 +92,14 @@ def add_user(pg):
 def client(pg):
     """TestClient on the test database, auth stubbed via dependency_overrides, limiter disabled."""
     from main import app
-    from fetch_api.auth import get_current_user
-    from fetch_api.limiter import limiter
+    from api.auth import get_current_user
+    from api.limiter import limiter
 
     # Depends() captures function refs at router-definition time — use dependency_overrides
     app.dependency_overrides[get_current_user] = lambda: TEST_USER_ID
 
     # Also stub the limiter's inline import of get_current_user
-    import fetch_api.auth as auth_module
+    import api.auth as auth_module
     original_gcu = auth_module.get_current_user
     auth_module.get_current_user = lambda request=None: TEST_USER_ID
 
@@ -118,7 +118,7 @@ def client(pg):
 def unauth_client(pg):
     """TestClient with NO auth override — for tests that verify 401 behavior."""
     from main import app
-    from fetch_api.limiter import limiter
+    from api.limiter import limiter
 
     was_enabled = limiter.enabled
     limiter.enabled = False
@@ -156,9 +156,9 @@ def rate_limited_client_fresh(pg, mock_groq_chat):
     reset — for testing rate-limit enforcement in isolation.
     """
     from main import app
-    from fetch_api.auth import get_current_user
-    from fetch_api.limiter import limiter
-    import fetch_api.auth as auth_module
+    from api.auth import get_current_user
+    from api.limiter import limiter
+    import api.auth as auth_module
 
     app.dependency_overrides[get_current_user] = lambda: TEST_USER_ID
 

@@ -1,12 +1,12 @@
 """
-Tests for is_tech_job() and filter_tech_jobs() in listings/shared/tech_filter.py.
+Tests for is_tech_job() in ingestion/processing/tech_filter.py.
 
 Guards the classifier that decides which jobs get ingested. Non-tech
 roles must be rejected; the blacklist must beat the whitelist so ambiguous
 titles ("Nurse — Python developer") don't slip through.
 """
 
-from listings.shared.tech_filter import is_tech_job, filter_tech_jobs
+from ingestion.processing.tech_filter import is_tech_job
 
 
 # ─────────────────────────────────────────────────────────────
@@ -85,20 +85,3 @@ def test_description_matching_only_scans_first_500_chars():
     padding = "This is a customer service role. " * 20  # ~660 chars
     late_keyword = padding + "python developer"
     assert is_tech_job("Customer Service Rep", late_keyword) is False
-
-
-# ─────────────────────────────────────────────────────────────
-# Batch helper
-# ─────────────────────────────────────────────────────────────
-
-def test_filter_tech_jobs_keeps_only_tech_entries():
-    jobs = [
-        {"title": "Software Engineer", "description": ""},
-        {"title": "Registered Nurse", "description": ""},
-        {"title": "Data Scientist", "description": ""},
-        {"title": "Cashier", "description": ""},
-    ]
-    result = filter_tech_jobs(jobs)
-    assert len(result) == 2
-    titles = {j["title"] for j in result}
-    assert titles == {"Software Engineer", "Data Scientist"}

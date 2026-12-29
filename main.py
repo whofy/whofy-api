@@ -11,12 +11,12 @@ from db.postgres import close_pool, fetch_one
 
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from fetch_api.limiter import limiter
+from api.limiter import limiter
 
-from fetch_api.jobs import router as jobs_router
-from fetch_api.saved_jobs import router as saved_jobs_router
-from fetch_api.account import router as account_router
-from parsing.resume import router as resume_router
+from api.jobs import router as jobs_router
+from api.saved_jobs import router as saved_jobs_router
+from api.account import router as account_router
+from resume.resume import router as resume_router
 from chatbot.router import router as chat_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):

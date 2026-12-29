@@ -1,6 +1,6 @@
 """
 Tests for process_single_job() and process_jobs_batch() in
-listings/shared/pipeline.py — the shared enrichment/filter pipeline that
+ingestion/processing/pipeline.py — the shared enrichment/filter pipeline that
 every API-based fetcher hands off to.
 
 Guards:
@@ -13,7 +13,7 @@ Guards:
   - Small-batch (< 300) path runs synchronously without needing an MP executor
 """
 
-from listings.shared.pipeline import process_single_job, process_jobs_batch
+from ingestion.processing.pipeline import process_single_job, process_jobs_batch
 
 
 # ─────────────────────────────────────────────────────────────
@@ -100,7 +100,7 @@ def test_process_single_job_strips_raw_description():
 
 def test_process_jobs_batch_empty_input_returns_empty_counts():
     result = process_jobs_batch([])
-    assert result == {"accepted": [], "tech_filtered": 0, "lang_filtered": 0}
+    assert result == {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0}
 
 
 def test_process_jobs_batch_counts_filters_correctly():

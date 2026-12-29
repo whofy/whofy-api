@@ -16,7 +16,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 
-import fetch_api.auth as auth
+import api.auth as auth
 
 
 class _FakeState:

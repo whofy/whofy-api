@@ -1,5 +1,5 @@
 """
-Per-source parse-contract tests for each fetcher in listings/*.
+Per-source parse-contract tests for each fetcher in ingestion/*.
 
 Each test feeds a synthetic payload that matches the source's current API shape
 to the fetcher's HTTP call, then asserts the fetcher produces our canonical Job
@@ -9,7 +9,6 @@ and breaks the parse mapping (typo, removed field, wrong key).
 Not tested here:
   - Actual upstream API drift (fixtures are frozen; drift is caught by daily
     ingestion + schema_rejected counts, not by these tests).
-  - LinkedIn — currently disabled in run_scrapper.py.
   - HackerNews — parses HN thread comments, better tested via _parse_header
     alone (see test_hackernews_header_parser).
 """
@@ -60,7 +59,7 @@ def test_greenhouse_parses_payload():
         status=200,
     )
 
-    from listings.greenhouse.fetcher import fetch_greenhouse_jobs
+    from ingestion.greenhouse.fetcher import fetch_greenhouse_jobs
     jobs = fetch_greenhouse_jobs({"name": "TestCo", "board_token": "testco", "domain": "testco.com"})
 
     _assert_canonical_shape(jobs, "greenhouse")
@@ -93,7 +92,7 @@ def test_lever_parses_payload():
         status=200,
     )
 
-    from listings.lever.fetcher import fetch_lever_jobs
+    from ingestion.lever.fetcher import fetch_lever_jobs
     jobs = fetch_lever_jobs({"name": "TestCo", "slug": "testco", "domain": "testco.com"})
 
     _assert_canonical_shape(jobs, "lever")
@@ -127,7 +126,7 @@ def test_ashby_parses_payload():
         status=200,
     )
 
-    from listings.ashby.fetcher import fetch_ashby_jobs
+    from ingestion.ashby.fetcher import fetch_ashby_jobs
     jobs = fetch_ashby_jobs({"name": "TestCo", "slug": "testco", "domain": "testco.com"})
 
     _assert_canonical_shape(jobs, "ashby")
@@ -157,7 +156,7 @@ def test_remoteok_parses_payload_and_extracts_logo():
     ]
     responses.add(responses.GET, "https://remoteok.com/api", json=payload, status=200)
 
-    from listings.remoteok.fetcher import fetch_remoteok_jobs
+    from ingestion.remoteok.fetcher import fetch_remoteok_jobs
     jobs = fetch_remoteok_jobs()
 
     _assert_canonical_shape(jobs, "remoteok")
@@ -174,7 +173,7 @@ def test_remoteok_parses_payload_and_extracts_logo():
 @responses.activate
 def test_adzuna_parses_payload(monkeypatch):
     # Adzuna requires app_id and app_key at module level — stub them
-    import listings.adzuna.fetcher as adzuna_mod
+    import ingestion.adzuna.fetcher as adzuna_mod
     monkeypatch.setattr(adzuna_mod, "ADZUNA_APP_ID", "test_id")
     monkeypatch.setattr(adzuna_mod, "ADZUNA_APP_KEY", "test_key")
 
@@ -206,7 +205,7 @@ def test_adzuna_parses_payload(monkeypatch):
         status=200,
     )
 
-    from listings.adzuna.fetcher import fetch_adzuna_jobs
+    from ingestion.adzuna.fetcher import fetch_adzuna_jobs
     jobs = fetch_adzuna_jobs("gb", "backend engineer", max_pages=2)
 
     _assert_canonical_shape(jobs, "adzuna")
@@ -241,7 +240,7 @@ def test_himalayas_parses_payload():
         status=200,
     )
 
-    from listings.himalayas.fetcher import fetch_himalayas_jobs
+    from ingestion.himalayas.fetcher import fetch_himalayas_jobs
     jobs = fetch_himalayas_jobs()
 
     _assert_canonical_shape(jobs, "himalayas")
@@ -276,7 +275,7 @@ def test_weworkremotely_parses_rss():
         content_type="application/xml",
     )
 
-    from listings.scraping.weworkremotely.fetcher import fetch_wwr_jobs
+    from ingestion.scraping.weworkremotely.fetcher import fetch_wwr_jobs
     jobs = fetch_wwr_jobs()
 
     _assert_canonical_shape(jobs, "weworkremotely")
@@ -291,7 +290,7 @@ def test_weworkremotely_parses_rss():
 
 def test_hackernews_header_parser_extracts_company_title_location():
     """HN 'Who is hiring' posts follow a `Company | Title | Location | Remote/Hybrid` header."""
-    from listings.hackernews.fetcher import _parse_header
+    from ingestion.hackernews.fetcher import _parse_header
     text = "TestCo | Senior Backend Engineer | New York, NY | REMOTE\n\nBuild cool things."
     result = _parse_header(text)
     assert result["company"] == "TestCo"
@@ -301,7 +300,7 @@ def test_hackernews_header_parser_extracts_company_title_location():
 
 def test_hackernews_header_parser_extracts_domain_from_url():
     """When the company field embeds a URL, the domain gets extracted."""
-    from listings.hackernews.fetcher import _parse_header
+    from ingestion.hackernews.fetcher import _parse_header
     text = "TestCo https://testco.com | Senior Backend Engineer | Remote"
     result = _parse_header(text)
     assert result["company"] == "TestCo"

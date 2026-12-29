@@ -1,4 +1,4 @@
-# Skill vocabulary consumed by listings/shared/enrich.py
+# Skill vocabulary consumed by ingestion/processing/enrich.py
 # - skills: main vocabulary matched case-insensitively
 # - case_sensitive: short/ambiguous names matched with exact case only
 # The four lists at the end stop ordinary words in job text from being read as

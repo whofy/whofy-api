@@ -13,7 +13,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _clear_cache():
-    from fetch_api import jobs as jobs_mod
+    from api import jobs as jobs_mod
     jobs_mod._DROPDOWN_CACHE.clear()
     yield
     jobs_mod._DROPDOWN_CACHE.clear()
@@ -40,7 +40,7 @@ def test_sources_second_call_returns_cached(client, seed_job):
 
 
 def test_cache_expires_after_ttl_and_returns_fresh_data(client, seed_job, monkeypatch):
-    from fetch_api import jobs as jobs_mod
+    from api import jobs as jobs_mod
     monkeypatch.setattr(jobs_mod, "_DROPDOWN_TTL_SECONDS", 0)
 
     seed_job(source_id="greenhouse")
@@ -55,7 +55,7 @@ def test_cache_expires_after_ttl_and_returns_fresh_data(client, seed_job, monkey
 
 def test_endpoints_have_isolated_cache_slots(client, seed_job):
     """Calling one endpoint must not populate another's slot."""
-    from fetch_api import jobs as jobs_mod
+    from api import jobs as jobs_mod
 
     seed_job(source_id="greenhouse")
     client.get("/api/sources")

@@ -1,12 +1,12 @@
 """
-Tests for _normalize_location() in listings/shared/storage.py.
+Tests for _normalize_location() in ingestion/processing/storage.py.
 
 Guards the location canonicalization that runs during save_jobs — takes
 raw "bengaluru, in" style strings and canonicalizes to "Bengaluru, India"
 using COUNTRY_CODE_MAP + KNOWN_CITIES lookups.
 """
 
-from listings.shared.storage import _normalize_location
+from ingestion.processing.storage import _normalize_location
 
 
 # ─────────────────────────────────────────────────────────────

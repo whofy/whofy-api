@@ -1,4 +1,4 @@
-"""Regression guards for pipeline/dedupe_jobs.py (C-03).
+"""Regression guards for maintenance/dedupe_jobs.py (C-03).
 
 canonical_fingerprint is normalized(company + title + location). It carries
 no notion of *which posting* a row is, so grouping on it alone treated
@@ -16,8 +16,8 @@ from the losing sources are removed.
 import psycopg
 
 from config.settings import settings
-from listings.shared.storage import _canonical_fingerprint
-from pipeline.dedupe_jobs import dedupe
+from ingestion.processing.storage import _canonical_fingerprint
+from maintenance.dedupe_jobs import dedupe
 
 
 def _add(pg, source, source_job_id, title="Software Engineer"):

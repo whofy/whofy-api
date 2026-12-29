@@ -1,5 +1,5 @@
 """
-Tests for save_jobs() and ensure_indexes() in listings/shared/storage.py.
+Tests for save_jobs() and ensure_indexes() in ingestion/processing/storage.py.
 
 Guards:
   - Upsert dedup: re-scraping same (source, source_job_id) updates, doesn't duplicate
@@ -16,7 +16,7 @@ Guards:
 import time
 from datetime import datetime, timezone, timedelta
 
-from listings.shared.storage import (
+from ingestion.processing.storage import (
     save_jobs,
     cleanup_old_data,
     get_collection_stats,

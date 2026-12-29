@@ -24,7 +24,7 @@ The backend that powers Whofy — a FastAPI service that ingests thousands of li
 **Whofy** turns a resume into a ranked job shortlist. This service is responsible for three things:
 
 1. **Aggregating jobs** — a pipeline pulls live tech roles from company career pages and job boards, normalizes and de-duplicates them, and stores them in Supabase Postgres (refreshed daily, expired after 14 days).
-2. **Parsing resumes** — an uploaded PDF/DOCX is text-extracted and sent to a Groq LLM, which returns the candidate's skills, location, and experience level.
+2. **Parsing resumes** — an uploaded PDF/DOCX is text-extracted and sent to a Groq LLM, which returns the candidate's skills and location.
 3. **Matching** — the extracted skills are scored against the job corpus and returned ranked, with server-side filtering, search, and per-user saved jobs.
 
 ## Architecture
@@ -32,13 +32,13 @@ The backend that powers Whofy — a FastAPI service that ingests thousands of li
 ```mermaid
 flowchart TB
     subgraph ingest ["Ingestion (scheduled daily)"]
-      SRC["Greenhouse, Lever, Ashby, RemoteOK,<br/>Himalayas, Adzuna, Workday, WWR, HN"] --> NORM["normalize + tech-filter + dedupe"]
+      SRC["Greenhouse, Lever, Ashby,<br/>RemoteOK, Himalayas, Adzuna"] --> NORM["normalize + tech-filter + dedupe"]
       NORM --> RET["retention: drop jobs unseen 14 days"]
       RET --> DB[("Supabase Postgres")]
     end
 
     subgraph req ["Request path"]
-      UP["POST /api/upload-resume"] --> EXTRACT["PyMuPDF / python-docx<br/>text extraction"] --> LLM["Groq LLM<br/>skills, location, experience"]
+      UP["POST /api/upload-resume"] --> EXTRACT["PyMuPDF / python-docx<br/>text extraction"] --> LLM["Groq LLM<br/>skills, location"]
       MATCH["GET /api/matches"] --> SCORE["score by matched skills"] --> DB
       SAVE["/api/saved-jobs and /api/account"] --> AUTH{"verify Supabase JWT<br/>via JWKS"} --> DB
     end
@@ -46,10 +46,10 @@ flowchart TB
 
 ## What it does
 
-- **Multi-source job ingestion** — Greenhouse, Lever, Ashby, RemoteOK, Himalayas, Adzuna, Workday, We Work Remotely, Hacker News
+- **Multi-source job ingestion** — Greenhouse, Lever, Ashby, RemoteOK, Himalayas and Adzuna run daily; Workday, We Work Remotely and Hacker News are built but not in the daily run
 - **Normalization & de-duplication** across sources, plus a tech-role filter (drops non-tech listings)
 - **Retention** — jobs not seen for 14 days are pruned; new jobs added every 24h
-- **AI resume parsing** — PDF/DOCX → text → Groq LLM → structured skills/location/experience
+- **AI resume parsing** — PDF/DOCX → text → Groq LLM → structured skills and location
 - **Ranked matching** — jobs scored by how many of a user's skills they ask for
 - **Filtering & search** — source, location, work type, experience level, date posted, full-text search
 - **Saved jobs & account deletion** — per-user data, gated behind Supabase JWT auth
@@ -99,7 +99,7 @@ Interactive API docs are then available at `http://localhost:8000/docs`.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `POST` | `/api/upload-resume` | Parse a resume → skills/location/experience |
+| `POST` | `/api/upload-resume` | Parse a resume → skills and location |
 | `GET` | `/api/matches` | Ranked jobs for a set of skills + filters |
 | `GET` | `/api/search` | Full-text job search |
 | `GET` | `/api/jobs/{id}` | Single job detail |
@@ -113,15 +113,17 @@ Interactive API docs are then available at `http://localhost:8000/docs`.
 ```
 whofy-api/
 ├── main.py          # FastAPI app + routers + /api/ready
-├── fetch_api/       # jobs, saved_jobs, account, auth, rate limiting
-├── parsing/         # resume upload + LLM extraction
+├── api/             # jobs, search, saved_jobs, account, auth, rate limiting
+├── resume/          # resume upload + LLM extraction
 ├── chatbot/         # scoped assistant service
-├── pipeline/        # job ingestion orchestration
-├── listings/        # source fetchers + shared normalize/tech-filter
+├── ingestion/       # job collection: one folder per source, processing/ cleans and saves
+├── maintenance/     # dedupe, cleanup, weekly source check
+├── data/            # skill list, company lists, location names
 ├── db/              # Postgres connections
 ├── supabase/        # SQL migrations: tables, indexes, security
 ├── models/          # Pydantic models
 ├── config/          # settings
+├── docs/            # how job collection works, Groq models and limits
 └── tests/           # pytest suite
 ```
 

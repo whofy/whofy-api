@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from pipeline import canary
+from maintenance import canary
 
 
 def _mock_response(status_code=200, json_data=None):
@@ -19,7 +19,7 @@ def _mock_response(status_code=200, json_data=None):
 
 
 def test_probe_greenhouse_passes_on_healthy_response():
-    with patch("pipeline.canary.requests.get") as mock_get:
+    with patch("maintenance.canary.requests.get") as mock_get:
         mock_get.return_value = _mock_response(
             json_data={"jobs": [{"title": "Software Engineer"}, {"title": "PM"}]}
         )
@@ -27,14 +27,14 @@ def test_probe_greenhouse_passes_on_healthy_response():
 
 
 def test_probe_greenhouse_fails_on_empty_jobs():
-    with patch("pipeline.canary.requests.get") as mock_get:
+    with patch("maintenance.canary.requests.get") as mock_get:
         mock_get.return_value = _mock_response(json_data={"jobs": []})
         with pytest.raises(canary.ProbeFailure, match="only 0 jobs"):
             canary.probe_greenhouse()
 
 
 def test_probe_greenhouse_fails_on_missing_title_field():
-    with patch("pipeline.canary.requests.get") as mock_get:
+    with patch("maintenance.canary.requests.get") as mock_get:
         mock_get.return_value = _mock_response(
             json_data={"jobs": [{"id": 1}]}  # no title
         )
@@ -43,14 +43,14 @@ def test_probe_greenhouse_fails_on_missing_title_field():
 
 
 def test_probe_greenhouse_fails_on_http_error():
-    with patch("pipeline.canary.requests.get") as mock_get:
+    with patch("maintenance.canary.requests.get") as mock_get:
         mock_get.return_value = _mock_response(status_code=500)
         with pytest.raises(canary.ProbeFailure, match="HTTP 500"):
             canary.probe_greenhouse()
 
 
 def test_probe_remoteok_filters_header_and_counts_jobs():
-    with patch("pipeline.canary.requests.get") as mock_get:
+    with patch("maintenance.canary.requests.get") as mock_get:
         mock_get.return_value = _mock_response(json_data=[
             {"legal": "notice"},  # header
             {"id": "1", "position": "Engineer"},
@@ -75,7 +75,7 @@ def test_main_returns_1_when_any_probe_fails():
 
     with patch.dict(canary.PROBES, {"good": _passing, "bad": _failing}, clear=True):
         # Retry runs the failing probe twice — no time.sleep between (patched below)
-        with patch("pipeline.canary.time.sleep"):
+        with patch("maintenance.canary.time.sleep"):
             assert canary.main() == 1
 
 

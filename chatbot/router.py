@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from chatbot.chat_service import get_chat_response
-from fetch_api.limiter import limiter
+from api.limiter import limiter
 
 router = APIRouter()
 

@@ -17,7 +17,7 @@ always parse. Two separate bugs punished them:
 from datetime import datetime, timedelta, timezone
 
 from models.job import Job
-from listings.shared.storage import save_jobs, _posted_sort_key
+from ingestion.processing.storage import save_jobs, _posted_sort_key
 
 
 def _job_dict(**overrides):
@@ -82,7 +82,7 @@ def test_workday_undated_listing_is_saved_not_schema_rejected(pg):
 
 def test_workday_fetcher_emits_none_for_unparseable_date():
     """The fetcher itself must not produce "" — that was the original bug."""
-    from listings.scraping.workday.fetcher import _parse_posted_age
+    from ingestion.scraping.workday.fetcher import _parse_posted_age
 
     # Nothing in this string looks like an age, so the parser gives up.
     assert _parse_posted_age("Posted sometime last quarter") is None

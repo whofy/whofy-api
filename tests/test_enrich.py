@@ -1,5 +1,5 @@
 """
-Tests for the enrichment helpers in listings/shared/enrich.py.
+Tests for the enrichment helpers in ingestion/processing/enrich.py.
 
 Guards the regex-based extraction that fills work_type, experience_level, and
 required_skills on every ingested job. If these break, every fetcher's output
@@ -8,7 +8,7 @@ degrades silently — no source failures, just bad data downstream.
 
 import pytest
 
-from listings.shared.enrich import (
+from ingestion.processing.enrich import (
     canonical_skills,
     extract_required_skills,
     detect_work_type,
@@ -132,7 +132,7 @@ def test_resume_skills_need_no_context():
 
 def test_every_ambiguous_word_is_in_the_skill_list():
     """A typo in these lists of skills.yml would silently do nothing."""
-    from listings.shared import enrich
+    from ingestion.processing import enrich
     listed = enrich._EXACT_NAME | enrich._NEEDS_CONTEXT | set(enrich._PHRASES.values())
     assert [s for s in listed if s.lower() not in enrich._EVERY_SKILL] == []
     assert not enrich._EXACT_NAME & enrich._NEEDS_CONTEXT

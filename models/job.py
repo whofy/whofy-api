@@ -11,7 +11,7 @@ class Job(BaseModel):
     source_job_id: str = Field(min_length=1)
     # Cross-source dedup key, a hash of company + title + location. The same
     # real-world job on two sources gets the same value.
-    # Consumed by pipeline/dedupe_jobs.py.
+    # Consumed by maintenance/dedupe_jobs.py.
     canonical_fingerprint: Optional[UUID] = None
 
     title: str = Field(min_length=1)

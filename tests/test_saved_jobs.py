@@ -1,5 +1,5 @@
 """
-Tests for the saved-jobs endpoints in fetch_api/saved_jobs.py.
+Tests for the saved-jobs endpoints in api/saved_jobs.py.
 
 Guards:
   - malformed IDs give 400, not 500
@@ -110,7 +110,7 @@ def _fake_supabase(monkeypatch, status, on_delete=lambda: None):
     def _delete(url, **kwargs):
         on_delete()
         return httpx.Response(status)
-    monkeypatch.setattr("fetch_api.account.httpx.delete", _delete)
+    monkeypatch.setattr("api.account.httpx.delete", _delete)
 
 
 def test_deleting_the_account_removes_saved_jobs(client, pg, save, seed_job, auth_headers, monkeypatch):

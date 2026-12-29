@@ -1,57 +1,69 @@
-# Whofy Ingestion Architecture
+# How job collection works
 
-## 1. Overview
-The Whofy ingestion pipeline is responsible for gathering job listings from multiple platforms, filtering them to ensure they are tech-related and in English, enriching them (extracting skills, detecting work type and experience level), and saving them into MongoDB. The process is split into two primary entry points in CI/CD: `ingest_api.py` (which runs all API-based sources concurrently via `listings/run_api.py`) and `ingest_scrapper.py` (which runs traditional scraper-based sources via `listings/run_scrapper.py`).
+Job collection ("ingestion") fetches jobs from outside sources, cleans them and saves them in Supabase Postgres.
+It runs on GitHub Actions, not inside the API.
 
-## 2. The Core Problem This Architecture Solves
-Early versions of this pipeline used a standard `ThreadPoolExecutor` to run concurrent source fetching and processing. However, because our enrichment steps (`extract_required_skills`, `detect_work_type`, etc.) rely heavily on CPU-bound regex searches across massive strings, running them inside thread pools caused severe Python Global Interpreter Lock (GIL) contention. 
+## The steps
 
-In a real-world test, the Greenhouse fetcher originally took **1269 seconds** just to enrich and process 22,700 jobs. By decoupling the I/O-bound fetching from the CPU-bound enrichment and moving the latter to a multi-process `ProcessPoolExecutor`, Greenhouse's processing time plummeted to **273 seconds**—even while actively sharing the process pool with 5 other fetchers simultaneously! It is critical that CPU-bound parsing never runs inside the main fetch loop or a simple thread pool again.
+| Step | What happens | Where |
+|---|---|---|
+| 1. Check | Stop early if the database cannot be reached | `check_database()` in `ingestion/processing/storage.py` |
+| 2. Fetch | Every source downloads its jobs, all at the same time | `ingestion/<source>/fetcher.py` |
+| 3. Filter | Drop jobs that are older than 14 days, not tech, or not in English | `checks.py` and `tech_filter.py` in `ingestion/processing/` |
+| 4. Add details | Find skills, work type and experience level in the text | `ingestion/processing/enrich.py` |
+| 5. Save | Tidy the location, check every field, add new jobs and update known ones | `save_jobs()` in `ingestion/processing/storage.py` |
+| 6. Clean up | Remove jobs not seen or posted for 14 days. Saved jobs stay, marked as expired | `cleanup_old_data()` in the database |
+| 7. Remove copies | The same job from two sources is kept once | `maintenance/dedupe_jobs.py` |
 
-## 3. The Standard Pattern for Any Source
-Every source fetcher (e.g., `listings/greenhouse/fetcher.py`) MUST adhere to a strict division of responsibilities:
-- **What a fetcher's job IS:** Execute network I/O (`requests.get`), handle pagination/authentication, and map the raw JSON into standard, unenriched job dictionaries.
-- **What a fetcher's job is NOT:** It must **never** run enrichment methods (`extract_required_skills`, `detect_work_type`, `detect_experience`, `langdetect`) inline during the fetch loop. 
-- **The Shared Process Pool:** Once a fetcher collects a list of raw job dicts, it hands them off to `process_jobs_batch(jobs, mp_executor=mp_executor)`. The `mp_executor` is a single shared `ProcessPoolExecutor` created once in `run_api.py` and passed down to every source's `main(mp_executor=None)` function. This prevents process explosion on constrained environments like GitHub Actions.
-- **The Small-Batch Fallback:** In `listings/shared/pipeline.py`, there is an explicit check: `if len(jobs) < 300:`. If the batch is small, it processes synchronously. Pickling objects across process boundaries has overhead (a measured regression showed 26 jobs taking 3.1s in MP vs 0.1s synchronously).
-- **The Core Handoff:**
-  ```python
-  from listings.shared.pipeline import process_jobs_batch
+Jobs that fail the check in step 5 are written to the `ingestion_rejections` table, so we can see why.
 
-  def main(mp_executor=None):
-      raw_jobs = fetch_my_source_jobs()
-      batch_result = process_jobs_batch(raw_jobs, mp_executor=mp_executor)
-      accepted_jobs = batch_result["accepted"]
-      
-      if accepted_jobs:
-          save_jobs(accepted_jobs, source="mysource")
-  ```
+## The sources
 
-## 4. Step-by-Step: Adding a New Source
-To add a new job source, follow these steps exactly:
-1. **Create the file:** Create `listings/<new_source>/fetcher.py`.
-2. **Implement fetch-only logic:** Keep network requests isolated and ensure pagination is handled.
-3. **Map to Raw Schema:** Return dictionaries containing: `source`, `source_job_id`, `title`, `company`, `location`, `raw_description` (or `description` and `detection_text` if pre-formatted), `apply_url`, and `posted_at`.
-4. **Wire into Pipeline:** Import and call `process_jobs_batch(raw_jobs, mp_executor=mp_executor)` in the `main` function as shown above.
-5. **Register:** Add the `main` function to `listings/run_api.py` (or `run_scrapper.py`).
-6. **Rate Limiting:** If the API has documented rate limits, implement backoff/sleep logic inline during the fetch (see Adzuna's implementation).
-7. **Indexing:** Update `ensure_indexes()` in `listings/shared/storage.py` if new query patterns are introduced.
-8. **Verification:** Before deploying, run a correctness check (comparing old sync output vs new MP output on ~20-30 real jobs), verify the Mongo stats dict (`upserted`, `modified`, `tech_filtered`), and confirm ingestion time hasn't regressed.
+| Command | Sources | Runs daily? |
+|---|---|---|
+| `ingest_api.py` | Greenhouse, Lever, Ashby, RemoteOK, Adzuna, Himalayas | Yes, at 6:00 AM IST |
+| `ingest_scrapers.py` | Workday, We Work Remotely, Hacker News | No. They will get their own workflow later |
 
-## 5. Known Bottlenecks & Accepted Tradeoffs
-- **Adzuna Network Rate Limits:** The Adzuna fetcher takes ~570s (nearly 9.5 minutes) because it deliberately sleeps and throttles to respect the provider's free-tier API limits across thousands of queries. This is an **accepted, understood cost**. If it needs optimization later, levers include reducing the 12-country scope, reducing the 57 queries, or requesting higher rate limits.
-- **LinkedIn Paused:** Scraping LinkedIn is currently paused/deferred due to aggressive blocking and is not part of this optimized pipeline.
+The schedule is in `.github/workflows/ingestion.yml`. GitHub runs schedules only from the `main` branch.
 
-## 6. Related Files Reference Table
-| File Path | Purpose |
-| :--- | :--- |
-| `listings/run_api.py` | Entry point orchestrating all API fetchers, injects the shared `ProcessPoolExecutor`. |
-| `listings/run_scrapper.py` | Entry point for traditional web scraping sources. |
-| `listings/shared/pipeline.py` | Core MP logic; houses `process_jobs_batch` and small-batch fallback handling. |
-| `listings/shared/storage.py` | Supabase Postgres writes, deduplication (`save_jobs`), and bulk writes. |
-| `listings/shared/enrich.py` | Regex-heavy, CPU-bound extraction logic (skills, work type, experience). |
-| `listings/greenhouse/fetcher.py` | The reference implementation for an optimized API source fetcher. |
+Running either command on a laptop writes to the database in your `.env`.
 
-## 7. CI/CD Notes
-- **Timeout Configuration:** `.github/workflows/ingestion.yml` has `timeout-minutes: 60`. Given the current total pipeline time is ~9.5 minutes, this provides a massive safety buffer for network retries and transient slow-downs.
-- **Dynamic Sizing:** GitHub Actions runners generally provide 2-vCPU environments. The shared `ProcessPoolExecutor` in `listings/shared/pipeline.py` is dynamically sized using `min(16, max(2, os.cpu_count() or 2))`. This ensures the pipeline gracefully scales down to 2 concurrent workers in CI without oversubscribing cores, while utilizing up to 16 workers on local development machines. Hardcoding worker counts will break this portability.
+## Why fetching and cleaning are separate
+
+Fetching mostly waits for other websites, so many downloads can run side by side in threads.
+Cleaning is heavy work for the processor, and Python threads cannot share that work. It runs in separate processes instead.
+
+- A fetcher only downloads and returns plain job data. It never looks for skills or checks the language itself.
+- It then passes its jobs to `clean_and_save()` in `ingestion/processing/pipeline.py`, which does steps 3 to 5.
+- `ingestion/runner.py` runs the sources side by side. It creates one group of processes that all its sources share, so the computer is not overloaded.
+- Fewer than 300 jobs are cleaned directly, because starting processes would take longer than the work.
+
+## Adding a new source
+
+1. Create `ingestion/<new_source>/fetcher.py`. Copy `ingestion/greenhouse/fetcher.py` as a starting point.
+2. Return a list of jobs with: `source`, `source_job_id`, `title`, `company`, `location`, `raw_description`, `apply_url` and `posted_at`.
+3. If the source has a request limit, use `TokenBucket` from `ingestion/processing/rate_limiter.py`, as Adzuna does.
+4. Add the source to the `job_sources` table with a new SQL file in `supabase/migrations/`. Without it, no job can be saved.
+5. Add its `main` function to the `SOURCES` list in `ingest_api.py`.
+6. Give it a place in `SOURCE_PRIORITY` in `maintenance/dedupe_jobs.py`, and a check in `maintenance/canary.py`.
+7. Add tests, then compare 20 to 30 saved jobs with the original postings.
+
+To add only a company, edit `data/companies/*.yml`. To add a skill, edit `data/skills.yml`. No code change is needed.
+
+## Known slow parts
+
+- **Adzuna:** 12 countries x 15 searches = 180 requests, at most 24 a minute because of its free plan. That is at least 7 minutes.
+- **Himalayas:** at most 1 request a second and 20 jobs a page, so up to about 8 minutes.
+
+## How it got faster (August 2026)
+
+Kept from the old `SPEC.md`. These were measured on the earlier MongoDB version.
+
+| Change | Before | After |
+|---|---|---|
+| Greenhouse: cleaning moved from threads to processes | 1,269 s for 22,700 jobs | 273 s |
+| Language check: skip jobs already checked | about 235 s | 0.07 s |
+| Adzuna: searches in parallel (test run) | 50 s | 15 s |
+| Himalayas: pages in parallel (test run) | 23 s | 8.8 s |
+
+At that time a full run took about an hour. LinkedIn was the slowest source, estimated at 50 minutes alone, and is no longer collected.

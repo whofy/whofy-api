@@ -1,4 +1,4 @@
-# Location canonicalization data consumed by listings/shared/storage.py
+# Location canonicalization data consumed by ingestion/processing/storage.py
 # - country_codes: raw form -> canonical country name
 # - known_cities: city name -> country (for country inference)
 # - states: state/province names to skip during city detection

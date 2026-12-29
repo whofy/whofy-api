@@ -1,14 +1,12 @@
 """Tests for the location-tokens indexing path.
 
 Ingest stores `location_tokens` — a lowercase array split from the raw
-`location` string. Queries hit that array with $all, an indexed lookup
+`location` string. Queries hit that array through an index, a lookup
 that replaced the previous unindexed case-insensitive regex.
 """
 from datetime import datetime, timezone, timedelta
 
-import pytest
-
-from listings.shared.storage import _tokenize_location, save_jobs
+from ingestion.processing.storage import _tokenize_location, save_jobs
 
 
 # ── Pure tokenization ─────────────────────────────────────────────

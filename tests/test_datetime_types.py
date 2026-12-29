@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 
 import pytest
 
-from listings.shared.storage import save_jobs
+from ingestion.processing.storage import save_jobs
 
 
 def _count(pg):

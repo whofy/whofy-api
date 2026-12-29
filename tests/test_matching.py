@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from fetch_api.job_search import search_words, split_skills
+from api.job_search import search_words, split_skills
 
 
 @pytest.fixture
