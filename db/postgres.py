@@ -6,7 +6,8 @@ There are two ways in:
 - Ingestion and maintenance scripts use `connect`. It opens one connection of
   their own and returns rows as tuples: row[0].
 """
-from functools import lru_cache
+import threading
+from pathlib import Path
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
@@ -15,6 +16,10 @@ from psycopg_pool import ConnectionPool
 
 from config.settings import settings
 
+# Supabase's public certificate, not a secret. Valid until April 2031. If Supabase
+# replaces it, download the new one: Project Settings > Database > SSL Configuration.
+SUPABASE_CA = Path(__file__).with_name("supabase-ca.crt")
+
 
 def _connection_args() -> tuple[str, dict]:
     """Database address and options, the same for both ways in."""
@@ -22,11 +27,12 @@ def _connection_args() -> tuple[str, dict]:
     if not url:
         raise RuntimeError("DATABASE_URL environment variable is not set")
     options = {"connect_timeout": 20}
-    if ".supabase.com" in url:
-        # Never let the password travel unencrypted if TLS negotiation fails. Options
-        # win over the address, so a stricter choice in the address is left alone.
-        if conninfo_to_dict(url).get("sslmode") not in ("verify-ca", "verify-full"):
-            options["sslmode"] = "require"
+    if ".supabase.co" in url:  # also matches .supabase.com
+        # Encrypt, and make sure the server really is Supabase before sending the
+        # password. Options win over the address, so it can't ask for less.
+        options["sslmode"] = "verify-full"
+        if not conninfo_to_dict(url).get("sslrootcert"):
+            options["sslrootcert"] = str(SUPABASE_CA)
     return url, options
 
 
@@ -37,10 +43,26 @@ def connect() -> psycopg.Connection:
     return psycopg.connect(url, **options)
 
 
-@lru_cache
+_pool: ConnectionPool | None = None
+_pool_lock = threading.Lock()
+
+
 def get_pool() -> ConnectionPool:
     """Open connections shared by all API requests: opening one takes several
     round trips, so doing it per request would slow every page down.
+
+    The first request creates them. The lock makes requests that arrive at the same
+    moment share one pool instead of each making their own.
+    """
+    global _pool
+    with _pool_lock:
+        if _pool is None:
+            _pool = _new_pool()
+        return _pool
+
+
+def _new_pool() -> ConnectionPool:
+    """Create the shared connections, without waiting for the first one to open.
 
     Kept small because Supabase's free session pooler allows about 15 clients in
     total, and ingestion and the dashboard need some of them.
@@ -69,9 +91,11 @@ def get_pool() -> ConnectionPool:
 def close_pool() -> None:
     """Close the shared connections when the API stops. Does nothing if no request
     ever opened them."""
-    if get_pool.cache_info().currsize:
-        get_pool().close()
-        get_pool.cache_clear()
+    global _pool
+    with _pool_lock:
+        if _pool is not None:
+            _pool.close()
+            _pool = None
 
 
 def fetch_all(sql: str, params=None) -> list[dict]:

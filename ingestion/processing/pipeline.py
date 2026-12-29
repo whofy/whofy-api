@@ -7,6 +7,7 @@ Every source ends with `clean_and_save(jobs, source)`, which:
 4. hands the rest to storage.py to be saved.
 """
 import os
+import re
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from ingestion.processing.checks import is_non_english, is_too_old
@@ -91,6 +92,14 @@ BOILERPLATE_BULLET_SHARE = 0.9
 MIN_TITLES_FOR_BOILERPLATE = 5
 # A repeated line with this many skills is the team's tech stack: keep it.
 TECH_STACK_SKILLS = 4
+# A bullet that says what the person must know is a requirement, even when every job
+# has it: "Experience with Python", "3+ years of SQL", "Strong Go skills".
+_REQUIREMENT = re.compile(
+    r"\b(?:experienced?|proficien\w+|fluen\w+|expertise|knowledge|familiar\w*|skills?|skilled)\s+(?:in|with|of|using)\b"
+    r"|\b\d+\+?\s*(?:years?|yrs?)\s+(?:in|with|of|using|experience)\b"
+    r"|\b(?:experience|expertise|knowledge|skills)[.;]?$",
+    re.IGNORECASE,
+)
 
 
 def _drop_boilerplate_skills(jobs: list[dict]) -> None:
@@ -111,7 +120,10 @@ def _drop_boilerplate_skills(jobs: list[dict]) -> None:
         total = len(titles[company])
         if total < MIN_TITLES_FOR_BOILERPLATE or len(skills) >= TECH_STACK_SKILLS:
             return False
-        share = BOILERPLATE_BULLET_SHARE if line.startswith("•") else BOILERPLATE_SHARE
+        bullet = line.startswith("•")
+        if bullet and _REQUIREMENT.search(line):
+            return False
+        share = BOILERPLATE_BULLET_SHARE if bullet else BOILERPLATE_SHARE
         return len(titles_with_line[company, line]) >= share * total
 
     for job in jobs:

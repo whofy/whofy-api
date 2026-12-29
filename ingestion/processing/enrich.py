@@ -98,9 +98,17 @@ def canonical_skills(skill: str) -> list[str]:
     """The names our skill list uses for one skill written by a person or the
     resume parser: "react" -> [React], "AWS Bedrock" -> [AWS, Bedrock].
     Empty when the list doesn't have it."""
-    exact = _EVERY_SKILL.get(skill.strip().lower())
-    if exact:
-        return [exact]
+    name = skill.strip().lower()
+    if name in _EVERY_SKILL:
+        return [_EVERY_SKILL[name]]
+    # Other spellings from data/skills.yml: "ExpressJS" is Express.
+    if name in _PHRASE_SKILLS:
+        return list(_PHRASE_SKILLS[name])
+    return _known_names_in(skill)
+
+
+def _known_names_in(skill: str) -> list[str]:
+    """Every name from our skill list inside a longer skill name."""
     # Already known to be a skill, so unlike in job text no context is needed.
     skill = _NOT_SKILLS.sub(" ", skill)
     found = [_SKILL_CANONICAL[m.group().lower()] for m in _SKILL_PATTERN_CI.finditer(skill)]
@@ -113,7 +121,7 @@ def canonical_skills(skill: str) -> list[str]:
 # names of two words, so "Lightning Web Components" is not Web Components.
 _PHRASE_SKILLS = {
     phrase: [skill] + [
-        s for s in canonical_skills(phrase) if s != skill and s not in _NEEDS_CONTEXT and " " not in s
+        s for s in _known_names_in(phrase) if s != skill and s not in _NEEDS_CONTEXT and " " not in s
     ]
     for phrase, skill in _PHRASES.items()
 }

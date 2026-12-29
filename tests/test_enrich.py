@@ -160,6 +160,17 @@ def test_resume_skills_need_no_context():
     assert canonical_skills("Go-to-market") == []
 
 
+@pytest.mark.parametrize("written, names", [
+    ("ExpressJS", ["Express"]),
+    ("Unity3D", ["Unity"]),
+    ("go developer", ["Go"]),
+    ("Apache Beam", ["Beam"]),
+    ("Aurora PostgreSQL", ["Aurora", "PostgreSQL"]),
+])
+def test_other_spellings_of_a_skill_are_known(written, names):
+    assert canonical_skills(written) == names
+
+
 def test_every_ambiguous_word_is_in_the_skill_list():
     """A typo in these lists of skills.yml would silently do nothing."""
     from ingestion.processing import enrich

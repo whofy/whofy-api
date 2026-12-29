@@ -13,6 +13,8 @@ Guards:
   - Small-batch (< 300) path runs synchronously without needing an MP executor
 """
 
+import pytest
+
 from ingestion.processing.pipeline import process_single_job, process_jobs_batch
 
 
@@ -173,6 +175,20 @@ def test_skill_stays_when_the_job_itself_asks_for_it():
 def test_requirement_shared_by_most_jobs_stays():
     jobs = _company_jobs(6, lambda i: "<li>Production Kubernetes experience</li>" if i < 4 else "")
     assert [("Kubernetes" in s) for s in _skills(jobs)] == [True] * 4 + [False] * 2
+
+
+@pytest.mark.parametrize("bullet", [
+    "Experience with Kubernetes", "3+ years of Kubernetes", "Strong Kubernetes skills",
+    "Proficiency in Kubernetes.", "Production Kubernetes experience",
+])
+def test_requirement_shared_by_every_job_stays(bullet):
+    jobs = _company_jobs(6, lambda i: f"<li>{bullet}</li>")
+    assert all("Kubernetes" in s for s in _skills(jobs))
+
+
+def test_other_bullet_in_every_job_is_dropped():
+    jobs = _company_jobs(6, lambda i: "<li>Join the company that created Kubernetes</li>")
+    assert _skills(jobs) == [{"Python"}] * 6
 
 
 def test_repeated_tech_stack_stays():
