@@ -1,11 +1,23 @@
+"""Limits how often one person can call our API, so nobody can overload it or use
+up our free AI quota.
+
+An endpoint gets a limit with one line above it:
+    @limiter.limit("30/minute")
+Over the limit, the answer is error 429. main.py connects this to the app.
+
+The limit on our own calls to job sources is in ingestion/processing/rate_limiter.py.
+"""
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from fastapi import Request, HTTPException
 
 def get_user_or_ip(request: Request) -> str:
     """
-    Returns the user ID if a valid JWT is present, fully verified via Supabase's JWKS.
-    Falls back to remote IP for public unauthenticated requests.
+    Who a request is counted for: the user when a valid login token is sent,
+    otherwise the visitor's IP address.
+
+    Known weak spot: on Render a visitor can fake the IP address and so get
+    around the limit.
 
     get_current_user memoizes its result on request.state, so on endpoints that
     also declare Depends(get_current_user) the token is verified once per
@@ -13,7 +25,8 @@ def get_user_or_ip(request: Request) -> str:
     """
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
-        # Import here to avoid circular imports during startup
+        # Imported here, not at the top: the tests replace get_current_user, and only
+        # an import at this point picks up the replacement.
         from api.auth import get_current_user
         try:
             user_id = get_current_user(request)
@@ -24,7 +37,7 @@ def get_user_or_ip(request: Request) -> str:
     
     return get_remote_address(request)
 
-# NOTE: The server currently runs with a single uvicorn worker.
-# In-memory rate limiting will effectively multiply the real limit by the worker count.
-# If we scale to multiple workers in production, we will need to switch this to a Redis backend.
+# NOTE: The counts are kept in the memory of the server, so a restart sets them back
+# to zero. This works because we run one server process. With more processes, each
+# would count on its own, and we would need a shared store such as Redis.
 limiter = Limiter(key_func=get_user_or_ip)

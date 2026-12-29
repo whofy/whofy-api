@@ -1,10 +1,12 @@
-"""
-Loads per-source company lists from data/companies/*.yml.
+"""Company lists for the sources that are read one company at a time:
+Greenhouse, Lever, Ashby and Workday.
 
-To add or remove a company for a source, edit the corresponding YAML file
-in `data/companies/` — no code change needed. Each file is a list of dicts
-whose keys match what the source's fetcher expects (e.g. Greenhouse uses
-`board_token`, Lever/Ashby use `slug`).
+To add or remove a company for a source, edit its file in `data/companies/`. No
+code change is needed. Every company has:
+- `name`
+- `domain`, its website, used to show its logo
+- what the source needs to find its jobs: `board_token` for Greenhouse, `slug`
+  for Lever and Ashby, and three web addresses for Workday
 """
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import lru_cache
@@ -17,6 +19,12 @@ _DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "companies"
 
 @lru_cache(maxsize=None)
 def load_companies(source: str) -> list[dict]:
+    """The companies in data/companies/<source>.yml.
+
+    The file is read once and everyone gets the same list, so do not change the
+    returned list. A missing file, or one that is not a list, stops the run with
+    a clear error.
+    """
     path = _DATA_DIR / f"{source}.yml"
     if not path.exists():
         raise FileNotFoundError(f"No company list for source '{source}' at {path}")
@@ -28,8 +36,9 @@ def load_companies(source: str) -> list[dict]:
 
 
 def fetch_all_companies(fetch, companies: list[dict]) -> list[dict]:
-    """Call fetch(company) for every company, five at a time, and return all
-    their jobs. A company that fails is reported and skipped."""
+    """Call `fetch(company)` for every company, five at a time, and return all
+    their jobs in one list. A company that fails is reported and skipped, so one
+    broken page never stops the rest."""
     all_jobs = []
     with ThreadPoolExecutor(max_workers=5) as executor:
         futures = {executor.submit(fetch, company): company for company in companies}

@@ -1,3 +1,12 @@
+"""Starts the Whofy API and connects all its parts. Render runs this file:
+    uvicorn main:app
+
+To run it on a laptop, at http://localhost:8000:
+    uv run uvicorn main:app --reload
+
+The endpoints themselves are in the folders api, resume and chatbot. Only the two
+health checks are here.
+"""
 from contextlib import asynccontextmanager
 
 import httpx
@@ -18,24 +27,34 @@ from api.saved_jobs import router as saved_jobs_router
 from api.account import router as account_router
 from resume.resume import router as resume_router
 from chatbot.router import router as chat_router
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """What happens around the life of the API: before `yield` when it starts, after
+    it when it stops. Here only the database connections are closed."""
     yield
     close_pool()
 
 
 app = FastAPI(title="Whofy API", lifespan=lifespan)
+
+# Each router brings the endpoints of one file.
 app.include_router(jobs_router)
 app.include_router(saved_jobs_router)
 app.include_router(account_router)
 app.include_router(resume_router)
 app.include_router(chat_router)
 
+# Request limits: over a limit, the visitor gets error 429.
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+# Send bigger answers compressed, so job lists arrive faster.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
+# Browsers let only these websites use the API (CORS).
+#
 # Strip whitespace and drop empties: CORS_ORIGINS is a comma-separated env var,
 # and a natural "a.com, b.com" would otherwise yield " b.com", which matches no
 # browser Origin header and fails silently.
@@ -51,6 +70,8 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health():
+    """Is the API awake? Checks nothing else, so it is quick and has no limit. Render
+    uses it, and so does the job that keeps the free server awake."""
     return {"status": "ok"}
 
 

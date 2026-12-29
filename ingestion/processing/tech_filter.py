@@ -1,5 +1,18 @@
+"""Decide whether a job is a tech job, by looking for known words.
+
+pipeline.py drops every job for which `is_tech_job` says False. To let a kind of
+job in or keep it out, add a word to one of the two lists below.
+"""
 import re
 
+# In both lists, [\s-]? means a space, a hyphen or nothing: "full stack",
+# "full-stack" and "fullstack" all match.
+
+# One of these words makes it a tech job. "engineer" alone is enough, so
+# "Mechanical Engineer" passes too.
+#
+# Known weak spot: the \b at the end needs a letter or digit before it, so "c++"
+# and "c#" never match on their own. ".net" has the same problem at its start.
 _TECH_WHITELIST = re.compile(
     r"\b(?:"
     r"software|developer|engineer|engineering|programmer|coding|"
@@ -32,6 +45,11 @@ _TECH_WHITELIST = re.compile(
     re.IGNORECASE,
 )
 
+# One of these words in the title keeps the job out, even next to a tech word.
+#
+# Known weak spots: "Software Engineer, Accounting" is dropped too. And only
+# whole words match, so the word starts "veterinar", "radiolog" and "culinar"
+# never match anything.
 _NON_TECH_BLACKLIST = re.compile(
     r"\b(?:"
     r"nurse|nursing|physician|doctor|surgeon|pharmacist|therapist|"
@@ -64,6 +82,14 @@ _NON_TECH_BLACKLIST = re.compile(
 
 
 def is_tech_job(title: str, description: str = "") -> bool:
+    """True when the job looks like a tech job.
+
+    The title decides first. When it has no word from either list, a tech word in
+    the first 500 characters of the description is enough.
+
+    Known weak spot: that lets in jobs such as "Account Executive", when the
+    text begins with what the company builds.
+    """
     if _NON_TECH_BLACKLIST.search(title):
         return False
     if _TECH_WHITELIST.search(title):

@@ -1,7 +1,12 @@
 """SQL for finding jobs: filters, resume matching, and the search box.
 
-Every function returns SQL text plus a dict of parameters. User input only ever
-goes into the parameters, never into the SQL text.
+api/jobs.py uses three functions from here, and each returns one page of jobs plus
+the total:
+- `list_jobs`: all jobs, when there is no resume
+- `match_jobs`: jobs that fit the skills of a resume
+- `search_jobs`: the search box
+
+User input only ever goes into the query's parameters, never into the SQL text.
 """
 import re
 from datetime import datetime, timezone, timedelta
@@ -49,6 +54,7 @@ def order_by(sort: str | None, best_match: str | None = None) -> str:
 # ── Filters ──────────────────────────────────────────────────────────────────
 
 def _split(value: str, sep: str = r"[,|]") -> list[str]:
+    """"Remote, Hybrid" -> [Remote, Hybrid]. Empty parts are left out."""
     return [s.strip() for s in re.split(sep, value) if s.strip()]
 
 
@@ -66,7 +72,10 @@ def build_filter(
     posted: str | None = None,
 ) -> tuple[str, dict]:
     """Translate the UI's filters. Several values in one filter mean "any of
-    these"; different filters must all match."""
+    these"; different filters must all match.
+
+    Returns a `where` condition and its parameters. Expired jobs, kept only for
+    people who saved them, are always left out."""
     where = ["j.expired_at is null"]
     params: dict = {}
 
@@ -90,6 +99,7 @@ def build_filter(
             params[f"place{i}"] = tokens
         where.append(f"({' or '.join(options)})")
 
+    # Jobs are only kept for RETENTION_DAYS (14), so "month" gives nearly all.
     days = {"today": 1, "week": 7, "month": 30}.get(posted)
     if days:
         # Lever gives no post date, so judge its jobs by when we first saw them.
@@ -131,6 +141,7 @@ def _run_page(matches: str, params: dict, order: str, skip: int, limit: int) -> 
 
 
 def list_jobs(filters: tuple[str, dict], sort: str | None, skip: int, limit: int):
+    """All jobs that pass the filters."""
     where, params = filters
     matches = f"select j.id, j.posted_at, j.company from public.jobs j where {where}"
     return _run_page(matches, params, order_by(sort), skip, limit)
@@ -173,7 +184,10 @@ def matched_skills(job: dict, listed: list[str], unlisted: list[str]) -> list[st
 
 def match_jobs(listed: list[str], unlisted: list[str], filters: tuple[str, dict],
                sort: str | None, skip: int, limit: int):
-    """Jobs needing at least one of the skills, most matching skills first."""
+    """Jobs needing at least one of the skills, most matching skills first.
+
+    `listed` and `unlisted` come from split_skills. Listed skills are compared with
+    the job's skill tags, which is fast. The others are looked for in the text."""
     where, params = filters
     params = {**params, "listed": listed}
     score = "(select count(*) from unnest(j.required_skills) s where s = any(%(listed)s))"
@@ -211,6 +225,8 @@ _IGNORED_WORDS = frozenset(
 
 
 def search_words(query: str) -> list[str]:
+    """The words of a search that are worth looking for: "The Node.js, C++ jobs"
+    -> [node.js, c++, jobs]. Only a-z letters, digits and + # . are read."""
     words = []
     for word in re.findall(r"[a-z0-9+#.]+", query.lower()):
         word = word.rstrip(".")
@@ -228,7 +244,10 @@ def _is_exact(word: str) -> bool:
 def search_jobs(words: list[str], filters: tuple[str, dict], sort: str | None,
                 skip: int, limit: int):
     """Jobs with the words in their title or skills. A word that is only in the
-    description is noise ("developer" in a sales job's paragraph)."""
+    description is noise ("developer" in a sales job's paragraph). Company names are
+    not searched either.
+
+    Title matches come first, then skill matches."""
     where, params = filters
     params = dict(params)
     title_hits, skill_hits, indexed, exact = [], [], [], []

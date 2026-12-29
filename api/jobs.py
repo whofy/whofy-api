@@ -1,3 +1,13 @@
+"""The endpoints that show jobs on the website.
+
+- /api/matches: jobs for a resume, or all jobs when no skills are given
+- /api/search: the search box
+- /api/locations and /api/sources: the lists in two of the filters
+- /api/jobs/{job_id}: one job (the website does not use this one today)
+
+This file reads the request and prepares the answer. Finding the jobs is done in
+api/job_search.py.
+"""
 import re
 import time
 from uuid import UUID
@@ -13,6 +23,8 @@ from ingestion.processing.normalize import strip_html
 
 router = APIRouter()
 
+# ── Short memory for the filter lists ──
+
 # Short-TTL in-memory cache for the dropdown endpoints
 # (/api/locations, /api/sources). These read every
 # job on every call and return data that only changes when ingestion
@@ -22,6 +34,7 @@ _DROPDOWN_TTL_SECONDS = 300
 
 
 def _cache_get(key: str):
+    """The remembered value, or None when there is none or it is too old."""
     entry = _DROPDOWN_CACHE.get(key)
     if entry and entry[0] > time.monotonic():
         return entry[1]
@@ -29,11 +42,16 @@ def _cache_get(key: str):
 
 
 def _cache_set(key: str, value) -> None:
+    """Remember a value for _DROPDOWN_TTL_SECONDS."""
     _DROPDOWN_CACHE[key] = (time.monotonic() + _DROPDOWN_TTL_SECONDS, value)
 
 
+# ── Preparing a job for the website ──
+
+# Finds an HTML tag, such as <p> or </div>.
 _TAG_RE = re.compile(r"<[a-zA-Z/][^>]*>")
 
+# Lines some job boards (RemoteOK) add to catch bots. Useless for our users.
 _SPAM_RE = re.compile(
     r"(?:please mention the word|tag [A-Za-z0-9+/=]{10,}|"
     r"this is a beta feature to avoid spam|"
@@ -43,6 +61,14 @@ _SPAM_RE = re.compile(
 
 
 def _clean_description(desc: str) -> str:
+    """Take out what should not be shown in a description.
+
+    Bot-catching lines are removed. Text that still has HTML tags also goes through
+    strip_html, which cuts it down to one paragraph and a few bullets.
+
+    Known weak spot: the whole line goes, so when the job text is on the same line,
+    it goes too.
+    """
     if not desc:
         return desc
     if _TAG_RE.search(desc):
@@ -53,6 +79,10 @@ def _clean_description(desc: str) -> str:
 
 
 def serialize_job(doc: dict, matched_skills: list[str] | None = None) -> dict:
+    """Turn a database row into the job the website gets.
+
+    The names change here from database style to website style: apply_url becomes
+    applyUrl. `matched_skills` is only given for resume matches."""
     # Logo resolution — single source of truth, no guessing:
     #   1. Source-provided direct URL (RemoteOK's company_logo field)
     #   2. Google favicon of a source-provided real domain
@@ -88,8 +118,11 @@ def serialize_job(doc: dict, matched_skills: list[str] | None = None) -> dict:
 
 
 def _page(jobs: list[dict], total: int, skip: int, limit: int) -> dict:
+    """The answer for one page of jobs. `total` counts all pages together."""
     return {"jobs": jobs, "total": total, "skip": skip, "limit": limit}
 
+
+# ── Endpoints ──
 
 # These endpoints are plain `def`, not `async def`: FastAPI then runs each one in
 # a worker thread, so waiting for the database never blocks other requests.
@@ -108,12 +141,15 @@ def get_matches(
     posted: str = Query(None, description="Date range: today, week, or month"),
     sort: str = Query(None, description="relevance (default with skills), newest, or company"),
 ):
+    """Jobs that need at least one of the given skills, best match first. Without
+    skills, all jobs, newest first."""
     filters = job_search.build_filter(source, location, type, experience, posted)
     skill_list = [s.strip() for s in (skills or "").split(",") if s.strip()]
     if not skill_list:
         jobs, total = job_search.list_jobs(filters, sort, skip, limit)
         return _page([serialize_job(job) for job in jobs], total, skip, limit)
 
+    # Some skills are tags on the jobs, others must be looked for in the text.
     listed, unlisted = job_search.split_skills(skill_list)
     jobs, total = job_search.match_jobs(listed, unlisted, filters, sort, skip, limit)
     return _page(
@@ -136,6 +172,7 @@ def search_jobs(
     posted: str = Query(None),
     sort: str = Query(None, description="relevance (default), newest, or company"),
 ):
+    """Jobs with the searched words in their title or skills."""
     words = job_search.search_words(q)
     if not words:
         return _page([], 0, skip, limit)
@@ -164,6 +201,7 @@ def get_locations(request: Request):
 @router.get("/api/sources")
 @limiter.limit("10/minute")
 def get_sources(request: Request):
+    """The job sources that have jobs now, for the Source filter."""
     cached = _cache_get("sources")
     if cached is not None:
         return cached
@@ -175,6 +213,8 @@ def get_sources(request: Request):
 
 
 def parse_job_id(job_id: str) -> UUID:
+    """Answer 400 for an id that can't be real, instead of an error from the
+    database. Also used by api/saved_jobs.py."""
     try:
         return UUID(job_id)
     except ValueError:
@@ -184,6 +224,7 @@ def parse_job_id(job_id: str) -> UUID:
 @router.get("/api/jobs/{job_id}")
 @limiter.limit("60/minute")
 def get_job(job_id: str, request: Request):
+    """One job by its id."""
     job = fetch_one("select * from public.jobs where id = %s", (parse_job_id(job_id),))
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")

@@ -1,3 +1,14 @@
+"""Collects jobs from Adzuna, a search engine that gathers jobs from many sites.
+
+Adzuna can't give "all jobs", only the results of a search. So every search word
+below is tried in every country, and only the first page (50 newest jobs) is
+read. It needs a free key and has call limits, which the rest of this file is
+careful about. It gives only the beginning of each description.
+
+ingest_api.py runs this every day. To run only this source (it saves to the
+database in `.env`):
+    uv run python -m ingestion.adzuna.fetcher
+"""
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -12,16 +23,17 @@ ADZUNA_APP_ID = settings.adzuna_app_id
 ADZUNA_APP_KEY = settings.adzuna_app_key
 ADZUNA_API = "https://api.adzuna.com/v1/api/jobs/{country}/search/{page}"
 
+MAX_RETRIES = 3
+# Stop collecting at this many jobs. Today's searches give at most 9,000.
+RAW_JOB_CAP = 12000
 # Adzuna free tier is ~25 calls/minute = ~0.42/sec. Shared across all worker
 # threads so the actual global rate matches the quota, regardless of how many
 # threads are running.
-MAX_RETRIES = 3
-RAW_JOB_CAP = 12000
 _BUCKET = TokenBucket(rate=0.4)
 
-# Signals the daily quota is exhausted so main() can stop early instead of
-# grinding through every remaining query with failed calls.
 class RateLimitExhausted(Exception):
+    """Signals the daily quota is exhausted so main() can stop early instead of
+    grinding through every remaining query with failed calls."""
     pass
 
 COUNTRIES = ["in", "us", "gb", "ca", "au", "de", "fr", "nl", "br", "sg", "nz", "pl"]
@@ -50,6 +62,9 @@ HEADERS = {
 
 
 def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dict]:
+    """The newest jobs for one search in one country, in the shape pipeline.py
+    expects. Returns what it has so far when a page can't be read, and raises
+    RateLimitExhausted when Adzuna keeps refusing."""
     if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
         print("  ADZUNA_APP_ID and ADZUNA_APP_KEY not set, skipping")
         return []
@@ -105,12 +120,14 @@ def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dic
 
         for job in results:
             location = job.get("location", {})
+            # From big to small: "UK, London". Known weak spot: when the city is not in
+            # data/locations.yml, storage.py keeps the state or county instead.
             location_str = ", ".join(location.get("area", [])) if location.get("area") else "Not specified"
             title = job.get("title", "")
             raw_description = job.get("description", "")
             all_jobs.append({
                 "source": "adzuna",
-                "source_job_id": f"adz_{job.get('id', '')}",
+                "source_job_id": f"adz_{job.get('id', '')}",  # adz_ = Adzuna
                 "title": title,
                 "company": job.get("company", {}).get("display_name", ""),
                 "location": location_str,
@@ -123,6 +140,7 @@ def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dic
 
 
 def _fetch_wrapper(country, query):
+    """One search, first page only. None means the quota is used up."""
     try:
         return fetch_adzuna_jobs(country, query, max_pages=1)
     except RateLimitExhausted:
@@ -130,6 +148,8 @@ def _fetch_wrapper(country, query):
 
 
 def main(mp_executor=None):
+    """Run every search in every country, three at a time, then clean and save the
+    jobs. The same job often comes up in several searches, so it is kept once."""
     if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
         print("ADZUNA_APP_ID and ADZUNA_APP_KEY not set, skipping Adzuna.")
         return
@@ -157,7 +177,7 @@ def main(mp_executor=None):
                 print("  Stopping early — saving what we have so far. The 24h scheduler will top up next run.")
                 # Drop the queued (country, query) tasks. Without this, the
                 # `with` block's shutdown(wait=True) still runs every one of
-                # them — each burning 2s+4s+8s of retry backoff against a
+                # them — each burning 2s+4s of retry backoff against a
                 # quota we already know is dead.
                 executor.shutdown(wait=False, cancel_futures=True)
                 break

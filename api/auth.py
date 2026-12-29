@@ -1,3 +1,12 @@
+"""Checks who is signed in.
+
+People sign in on the website through Supabase, which gives their browser a login
+token (a JWT). The website sends the token along to this API, and this file
+checks that it is real. Passwords go straight to Supabase, never through here.
+
+An endpoint that needs a signed-in user adds:
+    user_id: str = Depends(get_current_user)
+"""
 import jwt
 from fastapi import HTTPException, Request
 from jwt import PyJWKClient
@@ -13,6 +22,7 @@ _jwks_client: PyJWKClient | None = None
 
 
 def _get_jwks_client() -> PyJWKClient:
+    """Fetches Supabase's public keys. Made once, at the first signed-in request."""
     global _jwks_client
     if _jwks_client is None:
         jwks_url = settings.supabase_jwks_url
@@ -24,6 +34,14 @@ def _get_jwks_client() -> PyJWKClient:
 
 
 def _decode_token(token: str) -> dict:
+    """Check a token and return what is inside it.
+
+    It must be signed by Supabase, not expired, and made for this project. If not,
+    the answer is error 401.
+
+    Known weak spot: a token signed with a key Supabase does not know gives error
+    500 instead of 401. It is still refused.
+    """
     try:
         alg = jwt.get_unverified_header(token).get("alg", "")
     except jwt.InvalidTokenError as e:
@@ -37,6 +55,8 @@ def _decode_token(token: str) -> dict:
     if settings.supabase_issuer:
         decode_kwargs["issuer"] = settings.supabase_issuer
 
+    # `alg` comes from the token itself, so it is only used to pick a path. Which
+    # methods are accepted is fixed in each decode call.
     try:
         if alg == "HS256":
             if not settings.supabase_jwt_secret:
@@ -79,6 +99,7 @@ def get_current_user(request: Request) -> str:
     token = auth_header[7:]
     payload = _decode_token(token)
 
+    # "sub" (subject) is the standard name for the user's id in a token.
     user_id = payload.get("sub")
     if not user_id:
         raise HTTPException(status_code=401, detail="Token missing user ID")

@@ -1,3 +1,11 @@
+"""What happens to every job between fetching and saving.
+
+Every source ends with `clean_and_save(jobs, source)`, which:
+1. drops jobs that are too old, not tech or not in English,
+2. adds the description, skills, work type and experience level,
+3. removes skills that only come from text a company puts in all its jobs,
+4. hands the rest to storage.py to be saved.
+"""
 import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -9,10 +17,14 @@ from ingestion.processing.tech_filter import is_tech_job
 
 
 def process_single_job(job: dict) -> dict | None:
-    """
-    Enriches a raw job dictionary.
-    Returns the job dict with a `filtered_reason` set when it doesn't survive
-    (age/tech/lang), or None otherwise.
+    """Check one job and add its details.
+
+    Always returns the job. `filtered_reason` tells what happened to it:
+    "too_old", "tech" (not a tech job) or "lang" (not English) when it is
+    dropped, and None when it is kept.
+
+    Most sources give `raw_description` (HTML). Lever already gives the finished
+    `description` and `detection_text`, so those are used as they are.
     """
     title = job.get("title", "")
     raw_desc = job.get("raw_description", "")
@@ -26,6 +38,7 @@ def process_single_job(job: dict) -> dict | None:
             del job["raw_description"]
         return job
 
+    # Two versions of the text: a short one to show, a long one to search in.
     desc = job.get("description")
     if desc is None:
         desc = strip_html(raw_desc)
@@ -61,7 +74,7 @@ def process_single_job(job: dict) -> dict | None:
     # is the single most expensive call in the pipeline.
     job["lang_checked"] = True
 
-    # Remove raw HTML to save memory in IPC transfer
+    # The raw HTML is big and no longer needed, so don't send it back.
     if "raw_description" in job:
         del job["raw_description"]
 
@@ -71,7 +84,8 @@ def process_single_job(job: dict) -> dict | None:
 # A line counts as company text when this share of the company's job titles has
 # it. Measured on 61 companies: introductions and legal notes are in 50-100%,
 # real requirements in under 40%. Bullets are mostly requirements, so they have
-# to be in nearly every job.
+# to be in nearly every job. Companies with fewer than 5 different job titles are
+# left alone: too few to tell.
 BOILERPLATE_SHARE = 0.5
 BOILERPLATE_BULLET_SHARE = 0.9
 MIN_TITLES_FOR_BOILERPLATE = 5
@@ -81,7 +95,10 @@ TECH_STACK_SKILLS = 4
 
 def _drop_boilerplate_skills(jobs: list[dict]) -> None:
     """Take out skills that only come from text a company puts in every job:
-    Anduril's introduction mentions computer vision, its welders don't need it."""
+    Anduril's introduction mentions computer vision, its welders don't need it.
+
+    Changes the jobs in place. It needs all jobs of a company together, so it
+    can't be part of process_single_job."""
     titles = defaultdict(set)
     titles_with_line = defaultdict(set)
     for job in jobs:
@@ -106,20 +123,23 @@ def _drop_boilerplate_skills(jobs: list[dict]) -> None:
 
 
 def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None) -> dict:
-    """
-    Takes a list of raw jobs, processes them using ProcessPoolExecutor if large enough,
-    and returns a dict of separated accepted/filtered jobs.
+    """Run process_single_job on every job. Returns the accepted jobs and how many
+    were dropped for each reason.
+
+    A big batch is spread over several processes, because this is heavy work for
+    the processor and threads would not make it faster. `mp_executor` is the
+    group of processes that all sources share in a full run.
     """
     if not jobs:
         return {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0}
         
-    # If the batch is small, processing synchronously is faster than pickling overhead
+    # For a small batch, sending the jobs to other processes costs more than it saves.
     if len(jobs) < 300:
         results = [process_single_job(j) for j in jobs]
     else:
         # Use a sensible max_workers for GitHub Actions (at least 2, max CPU count)
         workers = min(16, max(2, os.cpu_count() or 2))
-        # Batch size for ProcessPoolExecutor to minimize IPC
+        # Send the jobs in groups: one at a time would be slow.
         chunksize = max(1, len(jobs) // (workers * 4))
         
         if mp_executor:
@@ -158,7 +178,7 @@ def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None
 
 def clean_and_save(jobs: list[dict], source: str, mp_executor: ProcessPoolExecutor = None) -> None:
     """The last step of every source: filter the fetched jobs, add their details
-    and save them."""
+    and save them. `source` is the id used in public.job_sources, like "lever"."""
     print(f"Total jobs fetched: {len(jobs)}")
     batch = process_jobs_batch(jobs, mp_executor=mp_executor)
     accepted = batch["accepted"]

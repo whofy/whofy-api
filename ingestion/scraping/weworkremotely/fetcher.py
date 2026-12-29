@@ -1,3 +1,15 @@
+"""Collects jobs from We Work Remotely, a job board with only remote jobs.
+
+We read its RSS feed: a public file with its newest jobs, made for news readers.
+One request gives the whole file (100 jobs in December 2026). No key is needed.
+
+Not part of the daily run: only ingest_scrapers.py uses it. To run only this
+source (it saves to the database in `.env`):
+    uv run python -m ingestion.scraping.weworkremotely.fetcher
+
+Known weak spot: many texts start with "Headquarters: ... URL: ...", and then
+that is what we show as the first paragraph of the job.
+"""
 import warnings
 from email.utils import parsedate_to_datetime
 
@@ -18,6 +30,7 @@ HEADERS = {
 
 
 def _parse_title(raw_title: str) -> tuple[str, str]:
+    """Company and job title. The feed has them together: "Acme: React Developer"."""
     if ":" in raw_title:
         company, title = raw_title.split(":", 1)
         return company.strip(), title.strip()
@@ -25,6 +38,7 @@ def _parse_title(raw_title: str) -> tuple[str, str]:
 
 
 def _parse_date(item) -> str:
+    """The posting date as an ISO string, or "" when it is missing or unreadable."""
     pub_date = item.find("pubDate")
     if not pub_date:
         return ""
@@ -36,11 +50,14 @@ def _parse_date(item) -> str:
 
 
 def _make_source_id(link: str) -> str:
+    """Our id for the job: wwr_ (We Work Remotely) and the last part of its link."""
     slug = link.rstrip("/").rsplit("/", 1)[-1] if link else ""
     return f"wwr_{slug}"
 
 
 def fetch_wwr_jobs() -> list[dict]:
+    """All recent jobs in the feed, in the shape pipeline.py expects. An empty list
+    when the feed can't be read."""
     try:
         resp = requests.get(RSS_URL, headers=HEADERS, timeout=30)
         resp.raise_for_status()
@@ -66,6 +83,7 @@ def fetch_wwr_jobs() -> list[dict]:
         company, title = _parse_title(raw_title.text)
         posted_at = _parse_date(item)
 
+        # Unlike in other sources, a job without a date is skipped too.
         if not posted_at or is_too_old(posted_at):
             skipped_old += 1
             continue
@@ -101,6 +119,7 @@ def fetch_wwr_jobs() -> list[dict]:
 
 
 def main(mp_executor=None):
+    """Fetch the jobs, then clean and save them."""
     clean_and_save(fetch_wwr_jobs(), "weworkremotely", mp_executor)
 
 

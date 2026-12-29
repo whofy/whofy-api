@@ -1,3 +1,12 @@
+"""Collects jobs from Himalayas, a job board with only remote jobs.
+
+Its API gives all jobs, newest first, 20 at a time. We read page after page and
+stop at the first job older than RETENTION_DAYS. No API key is needed.
+
+ingest_api.py runs this every day. To run only this source (it saves to the
+database in `.env`):
+    uv run python -m ingestion.himalayas.fetcher
+"""
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
@@ -13,7 +22,11 @@ API_URL = "https://himalayas.app/jobs/api"
 # offsets by 100 therefore skipped 80% of the jobs.
 PAGE_SIZE = 20
 # Offsets above 10,000 are rejected with HTTP 400. The API is newest-first, so
-# the first 10,000 jobs cover everything inside the retention window.
+# the first 10,000 jobs cover the retention window, as long as fewer than that are
+# posted in RETENTION_DAYS.
+#
+# Known weak spot: Himalayas says `offset` will be removed. Its replacement is
+# `cursor`, where every page gives the address of the next one.
 MAX_OFFSET = 10000
 MAX_RETRIES = 3
 
@@ -28,10 +41,13 @@ HEADERS = {
 
 
 def _cutoff_ts() -> int:
+    """Jobs posted before this moment are too old. In seconds, like `pubDate`."""
     return int((datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)).timestamp())
 
 
 def _fetch_page(offset: int) -> dict:
+    """One page of jobs, starting at job number `offset`. Tries up to three times,
+    then raises the error."""
     for attempt in range(1, MAX_RETRIES + 1):
         try:
             _BUCKET.acquire()
@@ -58,6 +74,7 @@ def _fetch_page(offset: int) -> dict:
 
 
 def _location_from(job: dict) -> str:
+    """The countries an applicant may live in, or "Remote" when there is no limit."""
     restrictions = job.get("locationRestrictions") or []
     if restrictions:
         return ", ".join(restrictions)
@@ -72,6 +89,10 @@ def _posted_at(job: dict):
 
 
 def fetch_himalayas_jobs() -> list[dict]:
+    """All jobs inside the retention window, in the shape pipeline.py expects.
+
+    The first page tells how many jobs there are. The other pages are then
+    fetched four at a time. A page that fails is reported and skipped."""
     cutoff = _cutoff_ts()
     all_jobs = []
 
@@ -85,6 +106,8 @@ def fetch_himalayas_jobs() -> list[dict]:
     total = first_page.get("totalCount", 0)
 
     def _process_jobs(jobs_list):
+        """Convert one page. Also tells if it reached a job that is too old, which
+        means everything after it is too old as well."""
         processed = []
         hit_old = False
         for job in jobs_list:
@@ -98,7 +121,7 @@ def fetch_himalayas_jobs() -> list[dict]:
             location = _location_from(job)
             processed.append({
                 "source": "himalayas",
-                "source_job_id": f"hml_{job.get('guid', '')}",
+                "source_job_id": f"hml_{job.get('guid', '')}",  # hml_ = Himalayas
                 "title": title,
                 "company": job.get("companyName", ""),
                 "company_domain": "",
@@ -156,6 +179,7 @@ def fetch_himalayas_jobs() -> list[dict]:
 
 
 def main(mp_executor=None):
+    """Fetch the jobs, then clean and save them."""
     clean_and_save(fetch_himalayas_jobs(), "himalayas", mp_executor)
 
 

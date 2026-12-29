@@ -1,5 +1,10 @@
 """Runs several job sources at the same time, then cleans up old jobs.
-Started by ingest_api.py and ingest_scrapers.py."""
+Started by ingest_api.py and ingest_scrapers.py.
+
+`run_ingestion` is the main function. The first part of the file only makes the
+log readable: sources run side by side, so each line starts with the name of
+its source, like "[Greenhouse] Stripe: 120 jobs".
+"""
 import contextvars
 import os
 import sys
@@ -10,7 +15,11 @@ from datetime import datetime, timezone
 
 from ingestion.processing.storage import check_database, cleanup_old_data, get_collection_stats
 
-# Monkey-patch ThreadPoolExecutor to propagate ContextVars to inner worker threads
+# ── Readable logs ──
+
+# A source starts threads of its own, and Python does not tell those which source
+# they belong to. So every task for a thread takes log_prefix (below) along. This
+# changes ThreadPoolExecutor for the whole program.
 _original_submit = ThreadPoolExecutor.submit
 
 
@@ -26,6 +35,11 @@ log_prefix = contextvars.ContextVar('log_prefix', default='')
 
 
 class ThreadPrefixLogger:
+    """Takes the place of the normal output during a run, and puts the source's name
+    in front of every line.
+
+    `buffers` holds the unfinished line of each thread until it is complete, so
+    lines of different sources never get mixed."""
     def __init__(self):
         self.original_stdout = sys.stdout
         self.buffers = {}
@@ -54,13 +68,18 @@ class ThreadPrefixLogger:
         self.original_stdout.flush()
 
 
-# At most two big sources fetch at the same time.
+# ── Running the sources ──
+
+# At most two big sources run at the same time.
 heavy_semaphore = threading.Semaphore(2)
 
 
 def run_source_concurrently(name, fetcher, is_heavy, mp_executor=None):
     """Run one source. Errors are returned, not raised, so one broken source
-    never stops the others."""
+    never stops the others.
+
+    Known weak spot: the fetchers catch most network errors themselves and return no
+    jobs. So a source that can't be reached still counts as "success" here."""
     log_prefix.set(name)
     start_time = time.time()
     print(f"Started fetching at {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}")
@@ -82,7 +101,12 @@ def run_source_concurrently(name, fetcher, is_heavy, mp_executor=None):
 
 
 def run_ingestion(label: str, sources: list[tuple]) -> None:
-    """`sources` is a list of (name, main function, is it a big source)."""
+    """One full run: check the database, run all sources, clean up old jobs, and
+    print a summary.
+
+    `sources` is a list of (name, main function, is it a big source). Ends with an
+    error code when a source failed, so GitHub Actions shows the run as red.
+    """
     start = time.time()
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     print(f"\n{'='*60}")
@@ -91,12 +115,15 @@ def run_ingestion(label: str, sources: list[tuple]) -> None:
 
     check_database()
 
+    # From here on everything printed goes through the logger, until `finally`.
     logger = ThreadPrefixLogger()
     sys.stdout = logger
 
     workers = min(16, max(2, os.cpu_count() or 2))
     results = []
     try:
+        # One group of processes for all sources (see process_jobs_batch in
+        # pipeline.py), and one thread for each source.
         with ProcessPoolExecutor(max_workers=workers) as shared_mp:
             with ThreadPoolExecutor(max_workers=len(sources)) as executor:
                 futures = [

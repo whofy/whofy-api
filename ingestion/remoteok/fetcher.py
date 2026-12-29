@@ -1,3 +1,14 @@
+"""Collects jobs from RemoteOK, a job board with only remote jobs.
+
+One request returns all its jobs. No API key is needed.
+
+Some of its descriptions contain a line like "please mention the word ...", meant
+to catch bots. api/jobs.py takes that line out when it shows the job.
+
+ingest_api.py runs this every day. To run only this source (it saves to the
+database in `.env`):
+    uv run python -m ingestion.remoteok.fetcher
+"""
 from datetime import datetime
 
 import requests
@@ -12,6 +23,8 @@ HEADERS = {
 
 
 def fetch_remoteok_jobs() -> list[dict]:
+    """All jobs on RemoteOK, in the shape pipeline.py expects. An empty list when
+    the site can't be reached."""
     try:
         resp = requests.get(REMOTEOK_API, headers=HEADERS, timeout=30)
         resp.raise_for_status()
@@ -20,6 +33,7 @@ def fetch_remoteok_jobs() -> list[dict]:
         return []
 
     raw_jobs = resp.json()
+    # The first item is a legal notice, not a job. It has no id.
     if raw_jobs and isinstance(raw_jobs[0], dict) and "id" not in raw_jobs[0]:
         raw_jobs = raw_jobs[1:]
 
@@ -30,7 +44,7 @@ def fetch_remoteok_jobs() -> list[dict]:
         location = job.get("location") or "Remote"
         normalized.append({
             "source": "remoteok",
-            "source_job_id": f"rok_{job.get('id', '')}",
+            "source_job_id": f"rok_{job.get('id', '')}",  # rok_ = RemoteOK
             "title": title,
             "company": job.get("company", ""),
             "location": location,
@@ -46,6 +60,7 @@ def fetch_remoteok_jobs() -> list[dict]:
 
 
 def main(mp_executor=None):
+    """Fetch the jobs, then clean and save them."""
     clean_and_save(fetch_remoteok_jobs(), "remoteok", mp_executor)
 
 

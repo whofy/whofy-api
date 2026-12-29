@@ -1,4 +1,11 @@
-"""Turns the raw locations of all jobs into a clean list for the Location filter."""
+"""Turns the raw locations of all jobs into a clean list for the Location filter.
+
+`clean_location_names` is the main function, used by /api/locations. It only
+decides what the list shows. The jobs keep the location that storage.py saved.
+
+It works by leaving things out: whatever does not look like a place is dropped, so
+the list stays clean, but now and then a real place is missing.
+"""
 import re
 
 # Countries that scrapers write in multiple string forms. Normalized so
@@ -97,7 +104,18 @@ def _titlecase_place(part: str) -> str:
 
 def _clean_location_display(raw: str) -> str | None:
     """Turn a raw scraped location into a clean 'City, Country' string, or
-    None to drop. Rejects addresses, work-type-only strings, and junk."""
+    None to drop. Rejects addresses, work-type-only strings, and junk.
+
+        "Chicago, IL, United States"  → "Chicago, United States"
+        "Remote (India)"              → "India"
+        "100% Remote"                 → None
+
+    Known weak spots:
+    - Real places that are dropped: "Portland, OR" ("or" counts as a word), and
+      names that start with a letter like Ø or Ł.
+    - "Chicago, IL, USA" is shown as "Chicago, United States", but the job is saved
+      with "USA". So picking that place does not find the job.
+    """
     if not raw:
         return None
     s = raw.strip()

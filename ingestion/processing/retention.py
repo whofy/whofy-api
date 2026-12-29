@@ -1,20 +1,19 @@
-"""Single source of truth for how long a job lives in the system.
+"""How many days a job stays in Whofy. This is the one place to change it.
 
-Every age cutoff in the codebase imports `RETENTION_DAYS` from here:
+A job goes when it was posted more than RETENTION_DAYS ago, or when its source
+has not listed it for that long. Saved jobs stay, marked as expired.
 
-  - what the fetchers bother to request from each source
-  - what the enrichment pipeline bothers to process
-  - what storage deletes in cleanup_old_data()
+Used by:
+- checks.py, so old jobs are skipped before any slow work is done on them
+- the Himalayas, We Work Remotely and Workday fetchers, to leave out old jobs
+- storage.py, which passes it to the daily cleanup in the database
 
-These three used to be separate constants and drifted apart to 30 / 28 / 14
-respectively. The cost was silent and ongoing: fetchers pulled 30 days,
-the pipeline paid for HTML stripping + skill regex + langdetect on
-everything under 28 days, and storage then deleted everything over 14 —
-so roughly half the enrichment work per run was thrown away seconds after
-it was done. The chatbot separately told users "28 days", which was never
-true.
+Always import it instead of writing the number again. Separate copies once
+drifted apart: fetchers took 30 days, the pipeline worked on 28 and storage kept
+14, so about half the work of every run was thrown away.
 
-Keep it one number. tests/test_retention.py asserts every consumer agrees.
+The chatbot's prompt has the number as text, so change it there too.
+tests/test_retention.py fails if the prompt or a fetcher no longer agrees.
 """
 
 RETENTION_DAYS = 14

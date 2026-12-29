@@ -10,6 +10,16 @@ red → repo watchers get an email.
 
 Only probes API-based sources. Scrapers (Workday/WWR/HN) are too
 heavy for a weekly heartbeat.
+
+It saves nothing, so it is safe to run by hand. Adzuna's keys are not read from
+`.env` here, so without them in the environment that one check fails:
+    uv run python -m maintenance.canary
+
+Known weak spots:
+- Each check reads only the first page of one company or search. A problem that
+  starts on the second page goes unnoticed.
+- If Anthropic, Spotify or OpenAI leaves its hiring tool, the check fails although
+  the source still works. Then pick another company here.
 """
 import os
 import sys
@@ -26,15 +36,22 @@ MIN_JOBS = 1  # a healthy probe should return at least this many jobs
 
 
 class ProbeFailure(Exception):
+    """A source answered, but not the way we need."""
     pass
 
 
 def _get_json(url: str, params: dict | None = None) -> dict | list:
+    """The JSON from an address. Any status other than 200 is a failure."""
     resp = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
     if resp.status_code != 200:
         raise ProbeFailure(f"HTTP {resp.status_code} from {url}")
     return resp.json()
 
+
+# ── One check per source ──
+# Each returns the number of jobs found, or raises an error. They also look for the
+# field with the job title: if that is gone, the source changed its format
+# ("schema drift") and our fetcher needs a change too.
 
 def probe_greenhouse() -> int:
     """Anthropic reliably has open roles — good stable canary target."""
@@ -95,6 +112,7 @@ def probe_himalayas() -> int:
 
 
 def probe_adzuna() -> int:
+    """The only source that needs a key, so this also tells if the key still works."""
     app_id = os.environ.get("ADZUNA_APP_ID")
     app_key = os.environ.get("ADZUNA_APP_KEY")
     if not app_id or not app_key:
@@ -117,6 +135,8 @@ def probe_adzuna() -> int:
     return len(results)
 
 
+# ── Running all checks ──
+
 PROBES = {
     "greenhouse": probe_greenhouse,
     "lever": probe_lever,
@@ -128,6 +148,7 @@ PROBES = {
 
 
 def _run_probe_with_retry(name: str, fn, attempts: int = 2, backoff: float = 3.0):
+    """Try twice, so one short hiccup does not count as broken."""
     last_err = None
     for i in range(1, attempts + 1):
         try:
@@ -141,6 +162,7 @@ def _run_probe_with_retry(name: str, fn, attempts: int = 2, backoff: float = 3.0
 
 
 def main() -> int:
+    """Run every check and print the results. Returns 1 when one failed, else 0."""
     print("=== Whofy source canary ===")
     results = []
     for name, fn in PROBES.items():

@@ -1,11 +1,22 @@
+"""Read the skills, work type and experience level out of a job's text.
+
+Nothing here uses AI. It all works by looking for known words and patterns.
+
+- pipeline.py uses it on every new job, before saving.
+- api/job_search.py uses `canonical_skills` on the skills from a resume or the
+  skill filter, so jobs and people use the same names.
+- api/jobs.py uses `bake_required_skills` when it shows a job.
+"""
 import re
 from pathlib import Path
 import yaml
 
+# ── Words that show the work type and experience level ──
 REMOTE_RE = re.compile(r"\bremote\b", re.IGNORECASE)
 HYBRID_RE = re.compile(r"\bhybrid\b", re.IGNORECASE)
 ONSITE_RE = re.compile(r"\b(?:on[\s-]?site|in[\s-]?office|in[\s-]?person)\b", re.IGNORECASE)
 
+# "3+ years" gives 3. A range gives its last number: "2-5 years" gives 5.
 _YEARS_RE = re.compile(r"(\d+)\+?\s*(?:years?|yrs?)", re.IGNORECASE)
 _SENIOR_RE = re.compile(r"\b(?:senior|sr\.?|staff|principal|lead|director|head)\b", re.IGNORECASE)
 _JUNIOR_RE = re.compile(r"\b(?:junior|jr\.?|associate)\b", re.IGNORECASE)
@@ -24,6 +35,8 @@ _UNIQUE_SKILLS = list(dict.fromkeys(SKILL_VOCAB))
 
 _CASE_INSENSITIVE_SKILLS = [s for s in _UNIQUE_SKILLS if s not in _CASE_SENSITIVE_SKILLS]
 
+# Used by canonical_skills. Longest names first, so "Spring Boot" is not read as
+# "Spring". CI = any spelling, CS = exact capitals only.
 _SKILL_PATTERN_CI = re.compile(
     r"(?<![a-zA-Z0-9_])(?:" + "|".join(re.escape(s) for s in sorted(_CASE_INSENSITIVE_SKILLS, key=len, reverse=True)) + r")(?![a-zA-Z0-9_+#])",
     re.IGNORECASE,
@@ -32,6 +45,7 @@ _SKILL_PATTERN_CS = re.compile(
     r"(?<![a-zA-Z0-9_])(?:" + "|".join(re.escape(s) for s in sorted(_CASE_SENSITIVE_SKILLS, key=len, reverse=True)) + r")(?![a-zA-Z0-9_+#])",
 )
 
+# From any spelling to the name we show: "postgresql" -> "PostgreSQL".
 _SKILL_CANONICAL = {s.lower(): s for s in _UNIQUE_SKILLS}
 
 _EVERY_SKILL = _SKILL_CANONICAL | {s.lower(): s for s in _CASE_SENSITIVE_SKILLS}
@@ -39,11 +53,14 @@ _EVERY_SKILL = _SKILL_CANONICAL | {s.lower(): s for s in _CASE_SENSITIVE_SKILLS}
 # ── Telling skills from ordinary words in job text ──
 # "Go", "Excel" and "less" are skills and everyday words. Job text only gets
 # the tag when the spelling or the words around it say the skill is meant.
+# What each of these four lists does is explained at the top of data/skills.yml.
 _EXACT_NAME = frozenset(_skills_data['exact_name'])
 _NEEDS_CONTEXT = frozenset(_skills_data['needs_context'])
 _PHRASES = {p.lower(): skill for skill, ps in _skills_data['phrases'].items() for p in ps}
 _NOT_SKILLS = re.compile(r"\b(?:" + "|".join(_skills_data['not_skills']) + r")\b")
 
+# Every skill name and phrase, in any spelling. _skills_in_line then decides which
+# ones are really meant.
 _ANY_SKILL = re.compile(
     r"(?<![a-zA-Z0-9_])(?:"
     + "|".join(re.escape(s) for s in sorted(_EVERY_SKILL.keys() | _PHRASES.keys(), key=len, reverse=True))
@@ -56,6 +73,8 @@ _ANY_SKILL = re.compile(
 _JOINER = r"(?:[\s,;/|+&()•:]|\b(?:and|or|e\.g\.|eg|like|such as|etc)\b\.?)"
 _LIST_GAP = re.compile(rf"{_JOINER}+(?:[\w.+#-]+(?: [\w.+#-]+)?\s*[,/]{_JOINER}*)?", re.IGNORECASE)
 
+# Words that show the next or previous word is a skill: "experience with Go",
+# "Go programming".
 _CUE_BEFORE = re.compile(
     r"\b(?:experienced?|proficien\w+|fluen\w+|expertise|expert|skills?|skilled|knowledge|familiar\w*|"
     r"programming|coding|scripting|written|built|languages?|frameworks?|tools?)"
@@ -63,7 +82,8 @@ _CUE_BEFORE = re.compile(
     re.IGNORECASE,
 )
 _CUE_AFTER = re.compile(r"\s+(?:programming|(?:programming )?languages?|scripting|codebase|framework)\b", re.IGNORECASE)
-# "C-level", "R&D", "D.C.": part of a longer word. "Go-based" is still Go.
+# "C-level", "R&D", "D.C.": part of a longer word, so not the skill. "Go-based"
+# can still be Go.
 _JOINED = re.compile(r"[-&.'’](?!based\b|like\b|lang\b)\w")
 
 
@@ -89,7 +109,14 @@ def canonical_skills(skill: str) -> list[str]:
 MAX_EXTRACTED_SKILLS = 25
 
 
+# ── Work type and experience level ──
+
 def detect_work_type(title: str, location: str, description: str) -> str:
+    """Remote, Hybrid or On-site.
+
+    The title and location decide first, then the first 500 characters of the
+    description. On-site when nothing is said. Hybrid is checked before Remote,
+    because hybrid jobs often mention remote days too."""
     text = f"{title} {location}"
     if HYBRID_RE.search(text):
         return "Hybrid"
@@ -108,6 +135,14 @@ def detect_work_type(title: str, location: str, description: str) -> str:
 
 
 def detect_experience(title: str, description: str) -> str:
+    """Internship, Entry Level, Junior, Mid Level or Senior.
+
+    The title decides first. Then, in the first 800 characters of the
+    description, the first number of years, and after that the same words as in
+    the title. Mid Level when nothing is found.
+
+    Known weak spot: many jobs give the years later in the text, so they become
+    Mid Level by mistake."""
     if _INTERN_RE.search(title):
         return "Internship"
     if _ENTRY_RE.search(title):
@@ -141,7 +176,16 @@ def detect_experience(title: str, description: str) -> str:
     return "Mid Level"
 
 
+# ── Finding skills in job text ──
+
 def _skills_in_line(line: str, company: str) -> list[str]:
+    """The skills that one line of job text really asks for.
+
+    First every possible skill is collected, with two answers:
+    - counts: the line itself shows that the skill is meant.
+    - listable: not sure yet, but it counts when a skill beside it in the same
+      list counts. In "Python, Go", Python confirms Go."""
+    # Blank out wording that never means a skill, such as "Go-to-market".
     line = _NOT_SKILLS.sub(lambda m: "\x00" * len(m.group()), line)
     found = []  # [start, end, skill, counts, may be confirmed by a neighbour]
     for m in _ANY_SKILL.finditer(line):
@@ -164,6 +208,8 @@ def _skills_in_line(line: str, company: str) -> list[str]:
                 or _CUE_BEFORE.search(line[max(0, start - 60):start])
                 or _CUE_AFTER.match(line, end)
             )
+        # Every other skill counts, unless it is on the exact_name list and spelled
+        # differently ("spark"). Then it needs a neighbour.
         else:
             counts = exact or skill not in _EXACT_NAME
             listable = counts or skill not in _CASE_SENSITIVE_SKILLS
@@ -187,14 +233,19 @@ def skills_by_line(title: str, description: str, company: str = "") -> list[tupl
 
 
 def merge_skills(skill_lines: list[tuple[str, list[str]]]) -> list[str]:
+    """One list for the whole job: each skill once, in the order found, cut to
+    MAX_EXTRACTED_SKILLS."""
     return list(dict.fromkeys(s for _, skills in skill_lines for s in skills))[:MAX_EXTRACTED_SKILLS]
 
 
 def extract_required_skills(title: str, description: str, company: str = "") -> list[str]:
+    """Both steps in one call. Only the tests use it: pipeline.py runs the steps
+    separately, to drop text a company repeats in every job in between."""
     return merge_skills(skills_by_line(title, description, company))
 
 
 def bake_required_skills(description: str, required_skills: list[str]) -> str:
+    """Add the skills as a bullet list below the description."""
     if not required_skills:
         return description
     block = "Required skills:\n" + "\n".join(f"• {s}" for s in required_skills)

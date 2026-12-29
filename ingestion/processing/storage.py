@@ -1,3 +1,13 @@
+"""Save collected jobs in the database. The last step for every source.
+
+`save_jobs` is the main function. It cleans the locations, marks jobs that look
+the same on two sources, checks every job against models/job.py, and writes them
+to public.jobs. The rest of the file is its helpers, the daily cleanup and the
+job counts.
+
+Run this file directly to print how many jobs each source has:
+    uv run python -m ingestion.processing.storage
+"""
 import hashlib
 import json
 import re
@@ -12,9 +22,14 @@ from ingestion.processing.checks import is_non_english, is_too_old
 from ingestion.processing.retention import RETENTION_DAYS
 from models.job import Job
 
+# Most jobs saved from one source in one run. Above it, the newest are kept.
 DEFAULT_SOURCE_CAP = 20000
+# Jobs sent to the database at a time. Each batch is committed on its own, so an
+# error later does not undo the batches already saved.
 _SAVE_BATCH_SIZE = 1000
 
+
+# ── Safe text and rejected jobs ──
 
 def _clean_text(value):
     """Make text safe for Postgres, which rejects NUL characters and broken
@@ -63,6 +78,8 @@ def _as_text(value) -> str | None:
     return None if value is None else _clean_text(str(value))
 
 
+# ── Spotting the same job on two sources ──
+
 # Company legal suffixes — stripped when computing canonical_fingerprint so
 # "Anthropic PBC" and "Anthropic" collapse to the same key.
 _LEGAL_SUFFIXES_RE = re.compile(
@@ -101,8 +118,11 @@ KNOWN_CITIES = _loc_data['known_cities']
 _STATES = set(_loc_data['states'])
 REMOTE_KEYWORDS = set(_loc_data['remote_keywords'])
 
+# Extra text taken out of a location before reading it.
 STRIP_PATTERNS = [
+    # After a hyphen: "Berlin - Mitte, Germany" -> "Berlin, Germany".
     re.compile(r"\s*-\s*[^,]+(?=,|$)"),
+    # In brackets: "San Francisco (HQ)" -> "San Francisco".
     re.compile(r"\s*\([^)]*\)\s*"),
 ]
 
@@ -113,18 +133,17 @@ _TOKEN_SPLIT_RE = re.compile(r"[;,]\s*")
 def _tokenize_location(location: str) -> list[str]:
     """Split a normalized location string into a searchable token array.
 
-    Powers indexed filtering on /api/matches (see api/job_search.py). Each
-    piece separated by comma or semicolon becomes one lowercase token:
+    Powers the location filter in api/job_search.py. Each piece separated by
+    comma or semicolon becomes one lowercase token:
 
         "Bengaluru, India"                       → ["bengaluru", "india"]
         "Berlin, Germany; London, United Kingdom" → ["berlin", "germany",
                                                     "london", "united kingdom"]
         "Remote"                                  → ["remote"]
 
-    Searching this array uses an index — far faster
-    than the previous case-insensitive regex over the raw `location` field,
-    and correct for compound picks like "Bengaluru, India" (which requires
-    both tokens present) as well as broad picks like just "India".
+    Searching this array can use an index, so it is fast. It works for exact
+    picks like "Bengaluru, India" (both tokens must be there) and for broad
+    ones like just "India".
     """
     if not location:
         return []
@@ -139,6 +158,20 @@ def _tokenize_location(location: str) -> list[str]:
 
 
 def _normalize_location(raw: str) -> str:
+    """Write a location the same way for every source: "City, Country".
+
+        "Bengaluru, Karnataka, IN"  → "Bengaluru, India"
+        "Mumbai"                    → "Mumbai, India"
+        "Work from home"            → "Remote"
+        "Remote; London, UK"        → "London, United Kingdom"
+
+    When the parts disagree ("Paris, France, Germany"), the text is kept as it
+    came.
+
+    Known weak spots: US state codes are read as countries ("Indianapolis, IN"
+    becomes India), and names with a hyphen are cut ("Winston-Salem" becomes
+    "Winston").
+    """
     if not raw or not raw.strip():
         return ""
 
@@ -147,6 +180,7 @@ def _normalize_location(raw: str) -> str:
     if loc.lower() in REMOTE_KEYWORDS:
         return "Remote"
 
+    # Several places: clean each one, and leave out "Remote" if there is a real one.
     if ";" in loc:
         parts = [_normalize_location(p.strip()) for p in loc.split(";")]
         seen = set()
@@ -191,6 +225,7 @@ def _normalize_location(raw: str) -> str:
     if conflict:
         return raw.strip()
 
+    # No city we know: take the first part that is not a country or a state.
     if not city:
         for part in parts:
             lower = part.lower().strip()
@@ -208,22 +243,19 @@ def _normalize_location(raw: str) -> str:
     return parts[0]
 
 
+# ── Saving ──
+
+# The oldest possible date, for jobs without one.
 _EPOCH = datetime.min.replace(tzinfo=timezone.utc)
 
 
 def _posted_sort_key(job: dict) -> datetime:
     """Sort key for the source-cap truncation in save_jobs.
 
-    This runs BEFORE Pydantic validation, so `posted_at` may still be any of
-    three shapes: a real datetime (Greenhouse/Ashby/Adzuna/RemoteOK/Himalayas),
-    an ISO string (Workday/WWR), or None (Lever, and any source that couldn't
-    parse its own date).
-
-    The previous key was `j.get("posted_at") or ""`, which substituted a str
-    for None and then asked Python to order a datetime against a str —
-    TypeError, which escaped save_jobs, failed the whole source, and (because
-    run_ingestion skips cleanup when any source fails) took down retention
-    enforcement and the remaining workflow steps with it.
+    This runs before the check against models/job.py, so `posted_at` can still
+    be a datetime, an ISO string or None. The key must always be a datetime:
+    Python can't compare a date with text, and that error once failed a whole
+    source.
 
     Undated jobs sort last; they're kept only if there's room under the cap.
     """
@@ -239,6 +271,16 @@ def _posted_sort_key(job: dict) -> datetime:
 
 
 def save_jobs(jobs: list[dict], source: str, cap: int = DEFAULT_SOURCE_CAP) -> dict:
+    """Save one source's jobs and return the counts for the log.
+
+    1. Drop jobs that are too old or not in English.
+    2. Clean the location and company, and add the search tokens and fingerprint.
+    3. Keep only the newest `cap` jobs.
+    4. Check each job against models/job.py. The ones that fail are logged in
+       public.ingestion_rejections.
+    5. Write the rest in batches. In the counts, `upserted` means new jobs and
+       `modified` means jobs we already had.
+    """
     if not jobs:
         return {"source": source, "upserted": 0, "modified": 0, "capped": False}
 
@@ -258,8 +300,7 @@ def save_jobs(jobs: list[dict], source: str, cap: int = DEFAULT_SOURCE_CAP) -> d
         raw_loc = job.get("location", "")
         if raw_loc:
             job["location"] = _normalize_location(raw_loc)
-        # Precomputed at ingest so the API can filter by exact indexed
-        # tokens instead of a case-insensitive regex on 65k+ rows.
+        # Worked out here, so the API's location filter can use an index.
         job["location_tokens"] = _tokenize_location(job.get("location", ""))
         # Trim company — leading/trailing whitespace corrupts "Company A-Z"
         # sort because " Foo" (0x20) sorts before "*Foo" (0x2A) etc.
@@ -369,6 +410,8 @@ select count(*) filter (where inserted), count(*) filter (where not inserted) fr
 """
 
 
+# ── Used by the runner and the cleanup script ──
+
 def check_database() -> None:
     """Fail before fetching anything if the database is unreachable or empty of
     tables. The tables themselves come from supabase/migrations."""
@@ -386,6 +429,7 @@ def cleanup_old_data() -> dict:
 
 
 def get_collection_stats() -> dict:
+    """How many jobs are stored, in total and for each source."""
     with connect() as conn:
         per_source = dict(
             conn.execute("select source_id, count(*) from public.jobs group by source_id").fetchall()

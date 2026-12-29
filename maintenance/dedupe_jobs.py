@@ -1,5 +1,5 @@
 """
-Cross-source job deduplication.
+Removes a job that is stored twice because it came from two sources.
 
 Same real-world job posted on multiple boards (e.g., an Anthropic role
 appearing on both Greenhouse and Ashby) lives as multiple rows in
@@ -7,7 +7,9 @@ public.jobs. This script groups by `canonical_fingerprint`, keeps the copies
 from the highest-priority source, and deletes the rest.
 
 Runs automatically after every daily ingestion via the GitHub Actions
-workflow. Also runnable manually (add --dry-run to only count):
+workflow. That is needed every day: the next ingestion adds the removed copies
+again. Also runnable manually. It deletes from the database in `.env`, so add
+--dry-run first, to only count:
 
     uv run python maintenance/dedupe_jobs.py
 
@@ -15,6 +17,7 @@ A copy that somebody saved is never deleted, so it can't vanish from their list.
 """
 import sys
 from pathlib import Path
+# Lets the script find our other folders when it is started by its file name.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from dotenv import load_dotenv
@@ -24,7 +27,8 @@ from db.postgres import connect
 
 
 # Higher-quality sources ranked FIRST (lower number = keep this copy).
-# Direct-from-ATS sources beat aggregators; aggregators are last because
+# Direct-from-ATS sources (the company's own hiring tool, like Greenhouse) beat
+# aggregators; aggregators are last because
 # their descriptions/apply URLs are re-scraped and often lower-fidelity.
 SOURCE_PRIORITY = {
     "greenhouse": 1,
@@ -38,6 +42,7 @@ SOURCE_PRIORITY = {
     "adzuna":     9,
 }
 
+# For a source that is missing above: every known source wins over it.
 _UNKNOWN_SOURCE_PRIORITY = 99
 
 # CROSS-SOURCE ONLY. canonical_fingerprint is company + title + location — it
@@ -48,6 +53,9 @@ _UNKNOWN_SOURCE_PRIORITY = 99
 # So a group only qualifies when it spans 2+ sources, and only rows from the
 # *losing* sources are removed. Rows sharing the winner's source stay: that
 # source already told us they're distinct postings by giving them distinct ids.
+#
+# The query reads in three steps: give every job its source's priority, find the
+# best source for each fingerprint, then list the rows of all other sources.
 _FIND_DUPLICATES = """
 with ranked as (
   select j.id, j.source_id, j.canonical_fingerprint as fp,
@@ -71,7 +79,7 @@ where r.source_id <> w.source_id
 
 def dedupe(conn, dry_run: bool = False) -> tuple[int, int]:
     """Keep the highest-priority source's copies of each job, delete the rest.
-    Returns (groups, deleted)."""
+    Returns (groups, deleted). A group is one real job with copies to remove."""
     duplicates = conn.execute(
         _FIND_DUPLICATES,
         {
@@ -102,6 +110,7 @@ def dedupe(conn, dry_run: bool = False) -> tuple[int, int]:
 
 
 def main(dry_run: bool = False):
+    """Remove the duplicates and print a summary."""
     if dry_run:
         print("DRY RUN — no rows will be deleted.")
     with connect() as conn:
