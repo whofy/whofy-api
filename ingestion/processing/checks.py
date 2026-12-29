@@ -1,0 +1,59 @@
+"""Two checks that decide whether a job is worth keeping: its age and its language.
+
+pipeline.py runs both on every job. storage.py checks again just before saving,
+but skips the slow language check when the pipeline has already done it.
+
+When a check can't tell, it keeps the job. The tech-job check is in
+tech_filter.py.
+"""
+from datetime import datetime, timedelta, timezone
+
+from langdetect import DetectorFactory, detect
+
+from ingestion.processing.retention import RETENTION_DAYS
+
+# langdetect guesses with random numbers. A fixed seed gives the same answer
+# for the same text every time.
+#
+# Known weak spot: the first check of a run loads langdetect's language files. If
+# another source checks its jobs at that very moment, all of them count as not
+# English.
+DetectorFactory.seed = 0
+
+
+def is_too_old(posted_at) -> bool:
+    """True when the job was posted more than RETENTION_DAYS ago.
+
+    Accepts a datetime or an ISO string. A missing or unreadable date gives
+    False, because we have no date at all for some sources (Lever).
+    """
+    if isinstance(posted_at, str):
+        try:
+            posted_at = datetime.fromisoformat(posted_at.replace("Z", "+00:00"))
+        except ValueError:
+            return False
+    if not isinstance(posted_at, datetime):
+        return False
+    # A date without a timezone means UTC, the same rule as in models/job.py.
+    if posted_at.tzinfo is None:
+        posted_at = posted_at.replace(tzinfo=timezone.utc)
+    return posted_at < datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
+
+
+def is_non_english(title: str | None, description: str | None) -> bool:
+    """True when the text looks like a language other than English.
+
+    Reads the title and only the start of the description, because langdetect is
+    slow.
+
+    Known weak spot: a short title with no description is often misjudged. "Data
+    Engineer" on its own counts as not English, so that job is dropped.
+    """
+    text = f"{title or ''} {(description or '')[:500]}".strip()
+    if not text:
+        return False
+    try:
+        return detect(text) != "en"
+    except Exception:
+        # langdetect raises an error when there are no words, only numbers or signs.
+        return False

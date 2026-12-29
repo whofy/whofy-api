@@ -1,5 +1,5 @@
 """
-Tests for the logo-resolution logic in fetch_api.jobs.serialize_job.
+Tests for the logo-resolution logic in api.jobs.serialize_job.
 
 Guards the single-source-of-truth logo pipeline established by A-lite:
   1. logo_url on the doc wins (RemoteOK direct URL)
@@ -9,19 +9,17 @@ Regression guard against the earlier "Google favicon of guessed domain" bug
 that caused globe icons on the results page.
 """
 
-from bson import ObjectId
-
-from fetch_api.jobs import serialize_job
+from api.jobs import serialize_job
 
 
 def _base_doc(**overrides):
     doc = {
-        "_id": ObjectId(),
+        "id": "job-1",
         "title": "Backend Engineer",
         "company": "TestCo",
         "location": "Remote",
         "apply_url": "https://example.com/apply",
-        "source": "test",
+        "source_id": "greenhouse",
         "work_type": "Remote",
         "experience_level": "Senior",
         "required_skills": ["Python"],

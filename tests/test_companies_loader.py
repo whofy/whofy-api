@@ -1,7 +1,7 @@
 """Guards that data/companies/*.yml stays wired to each fetcher."""
 import pytest
 
-from listings.shared.companies import load_companies
+from ingestion.processing.companies import load_companies
 
 
 @pytest.mark.parametrize("source,required_key", [
@@ -28,24 +28,24 @@ def test_load_companies_raises_on_unknown_source():
 
 def test_greenhouse_fetcher_uses_yaml_backed_list():
     """Regression: fetcher's COMPANIES must come from the YAML loader."""
-    from listings.greenhouse import fetcher
+    from ingestion.greenhouse import fetcher
 
     assert fetcher.COMPANIES is load_companies("greenhouse")
 
 
 def test_lever_fetcher_uses_yaml_backed_list():
-    from listings.lever import fetcher
+    from ingestion.lever import fetcher
 
     assert fetcher.COMPANIES is load_companies("lever")
 
 
 def test_ashby_fetcher_uses_yaml_backed_list():
-    from listings.ashby import fetcher
+    from ingestion.ashby import fetcher
 
     assert fetcher.COMPANIES is load_companies("ashby")
 
 
 def test_workday_fetcher_uses_yaml_backed_list():
-    from listings.scraping.workday import fetcher
+    from ingestion.scraping.workday import fetcher
 
     assert fetcher.COMPANIES is load_companies("workday")

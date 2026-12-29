@@ -1,11 +1,11 @@
 """
-Tests for HTML → text normalization helpers in listings/shared/normalize.py.
+Tests for HTML → text normalization helpers in ingestion/processing/normalize.py.
 
 Guards against regressions of the summarization + HTML-entity handling used
 in every fetcher's description-cleaning pipeline.
 """
 
-from listings.shared.normalize import (
+from ingestion.processing.normalize import (
     strip_html,
     full_text,
     first_paragraph,

@@ -1,30 +1,19 @@
-"""Guard: `last_seen_at` and `added_at` must be stored as real datetimes,
-not ISO strings.
-
-Why this matters
-----------------
-cleanup_expired_jobs() runs nightly and issues:
-
-    collection.delete_many({"last_seen_at": {"$lt": <datetime cutoff>}})
-
-In BSON sort order every String is less than every Date. So if any job in
-the collection has `last_seen_at` stored as a string — even one — the
-`$lt` comparison silently matches it. If EVERY job has it as a string,
-the query matches every job and cleanup wipes the entire collection.
-
-Historically save_jobs computed `now = datetime.now(timezone.utc).isoformat()`
-and passed that string to Mongo. It only worked because Pydantic (invoked
-inside save_jobs via `Job.model_validate`) coerces ISO strings into real
-datetime objects before the write. That coercion is a side effect of a
-library the code around it isn't visibly relying on — an easy dependency
-to break during a refactor. This test pins the invariant so a regression
-fires immediately, instead of a nightly cleanup deleting production data.
-"""
+"""Dates must reach Postgres as real UTC timestamps, whatever shape a source
+sends them in. Cleanup deletes jobs by comparing these dates, so a wrong one
+means deleting live jobs or keeping dead ones."""
 from datetime import datetime, timezone, timedelta
 
 import pytest
 
-from listings.shared.storage import save_jobs, cleanup_expired_jobs
+from ingestion.processing.storage import save_jobs
+
+
+def _count(pg):
+    return pg.execute("select count(*) as n from public.jobs").fetchone()["n"]
+
+
+def _one(pg):
+    return pg.execute("select * from public.jobs").fetchone()
 
 
 def _fresh_raw_job(source="greenhouse", source_job_id="gh_1"):
@@ -46,41 +35,48 @@ def _fresh_raw_job(source="greenhouse", source_job_id="gh_1"):
     }
 
 
-def test_last_seen_at_stored_as_datetime_not_string(mock_sync_db):
+def test_last_seen_at_stored_as_datetime(pg):
+    save_jobs([_fresh_raw_job()], source="greenhouse")
+    assert isinstance(_one(pg)["last_seen_at"], datetime)
+
+
+@pytest.mark.parametrize("shape", [
+    lambda d: d,
+    lambda d: d.replace(tzinfo=None),
+    lambda d: d.isoformat(),
+    lambda d: d.replace(tzinfo=None).isoformat(),
+    lambda d: d.astimezone(timezone(timedelta(hours=5, minutes=30))),
+])
+def test_posted_at_is_the_same_moment_in_every_shape(pg, shape):
+    """A date without a timezone means UTC, even on a server in India."""
+    moment = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=1)
+    save_jobs([{**_fresh_raw_job(), "posted_at": shape(moment)}], source="greenhouse")
+    assert _one(pg)["posted_at"] == moment
+
+
+def test_added_at_stored_as_datetime(pg):
     save_jobs([_fresh_raw_job()], source="greenhouse")
 
-    doc = mock_sync_db.jobs.find_one({})
-    assert doc is not None, "save_jobs did not persist the job"
-    assert isinstance(doc["last_seen_at"], datetime), (
-        f"last_seen_at must be datetime, got {type(doc['last_seen_at']).__name__}. "
-        "A string here would let cleanup_expired_jobs delete the whole collection "
-        "(BSON: every String is less than every Date under $lt)."
-    )
-
-
-def test_added_at_stored_as_datetime_not_string(mock_sync_db):
-    save_jobs([_fresh_raw_job()], source="greenhouse")
-
-    doc = mock_sync_db.jobs.find_one({})
+    doc = _one(pg)
     assert isinstance(doc["added_at"], datetime), (
         f"added_at must be datetime, got {type(doc['added_at']).__name__}"
     )
 
 
-def test_repeated_save_updates_last_seen_but_preserves_added(mock_sync_db):
+def test_repeated_save_updates_last_seen_but_preserves_added(pg):
     """Second sighting of the same job should refresh last_seen_at but
     NOT overwrite added_at — and both must stay datetime-typed through
     the update path, not only the initial insert."""
     save_jobs([_fresh_raw_job()], source="greenhouse")
-    first = mock_sync_db.jobs.find_one({})
+    first = _one(pg)
     original_added_at = first["added_at"]
 
     # Same source + source_job_id → upsert path (matches on the unique
     # (source, source_job_id) index rather than inserting a new row).
     save_jobs([_fresh_raw_job()], source="greenhouse")
-    second = mock_sync_db.jobs.find_one({})
+    second = _one(pg)
 
-    assert mock_sync_db.jobs.count_documents({}) == 1, "expected upsert, got a duplicate row"
+    assert _count(pg) == 1, "expected upsert, got a duplicate row"
     assert second["added_at"] == original_added_at, "added_at must not be overwritten on re-save"
     assert isinstance(second["added_at"], datetime), "added_at drifted to non-datetime on update"
     assert isinstance(second["last_seen_at"], datetime), "last_seen_at drifted to non-datetime on update"

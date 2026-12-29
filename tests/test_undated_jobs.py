@@ -17,13 +17,13 @@ always parse. Two separate bugs punished them:
 from datetime import datetime, timedelta, timezone
 
 from models.job import Job
-from listings.shared.storage import save_jobs, _posted_sort_key
+from ingestion.processing.storage import save_jobs, _posted_sort_key
 
 
 def _job_dict(**overrides):
     now = datetime.now(timezone.utc)
     base = {
-        "source": "test_src",
+        "source": "greenhouse",
         "source_job_id": "abc123",
         "title": "Software Engineer",
         "company": "TestCo",
@@ -35,10 +35,17 @@ def _job_dict(**overrides):
         "work_type": "Remote",
         "experience_level": "Senior",
         "lang_checked": True,
-        "data_quality_flags": [],
     }
     base.update(overrides)
     return base
+
+
+def _count(pg):
+    return pg.execute("select count(*) as n from public.jobs").fetchone()["n"]
+
+
+def _one(pg):
+    return pg.execute("select * from public.jobs").fetchone()
 
 
 # ─────────────────────────────────────────────────────────────
@@ -48,36 +55,34 @@ def _job_dict(**overrides):
 def test_empty_string_posted_at_normalizes_to_none_not_validation_error():
     """An empty date string means "undated", not "invalid job"."""
     job = Job.model_validate({
-        "source": "workday",
+        "source_id": "workday",
         "source_job_id": "wd_acme_123",
         "title": "Backend Engineer",
         "company": "Acme",
         "location": "Remote",
         "apply_url": "https://example.com/apply",
-        "fingerprint": "workdaywd_acme_123",
         "posted_at": "",
         "added_at": datetime.now(timezone.utc),
         "last_seen_at": datetime.now(timezone.utc),
         "required_skills": [],
         "work_type": "Remote",
         "experience_level": "Mid Level",
-        "lang_checked": True,
     })
     assert job.posted_at is None
 
 
-def test_workday_undated_listing_is_saved_not_schema_rejected(mock_sync_db):
+def test_workday_undated_listing_is_saved_not_schema_rejected(pg):
     """A Workday row whose postedOn didn't parse must reach the database."""
     result = save_jobs([_job_dict(posted_at=None)], source="workday")
 
     assert result["schema_rejected"] == 0
-    assert mock_sync_db.jobs.count_documents({}) == 1
-    assert mock_sync_db.jobs.find_one({})["posted_at"] is None
+    assert _count(pg) == 1
+    assert _one(pg)["posted_at"] is None
 
 
 def test_workday_fetcher_emits_none_for_unparseable_date():
     """The fetcher itself must not produce "" — that was the original bug."""
-    from listings.scraping.workday.fetcher import _parse_posted_age
+    from ingestion.scraping.workday.fetcher import _parse_posted_age
 
     # Nothing in this string looks like an age, so the parser gives up.
     assert _parse_posted_age("Posted sometime last quarter") is None
@@ -106,7 +111,7 @@ def test_cap_sort_key_treats_naive_datetime_as_utc():
     assert _posted_sort_key({"posted_at": naive}).tzinfo is not None
 
 
-def test_save_jobs_cap_with_mixed_dated_and_undated_does_not_raise(mock_sync_db):
+def test_save_jobs_cap_with_mixed_dated_and_undated_does_not_raise(pg):
     """
     The original failure mode: sorted() comparing datetime against "" for the
     undated rows raised TypeError, which failed the whole source.
@@ -120,13 +125,13 @@ def test_save_jobs_cap_with_mixed_dated_and_undated_does_not_raise(mock_sync_db)
         for i in range(5)
     ]
 
-    result = save_jobs(jobs, source="test_src", cap=5)
+    result = save_jobs(jobs, source="greenhouse", cap=5)
 
     assert result["capped"] is True
-    assert mock_sync_db.jobs.count_documents({}) == 5
+    assert _count(pg) == 5
 
 
-def test_cap_keeps_newest_and_drops_undated_first(mock_sync_db):
+def test_cap_keeps_newest_and_drops_undated_first(pg):
     """Undated jobs sort last, so under pressure the dated ones win."""
     now = datetime.now(timezone.utc)
     jobs = [
@@ -135,7 +140,7 @@ def test_cap_keeps_newest_and_drops_undated_first(mock_sync_db):
         _job_dict(source_job_id="undated", posted_at=None),
     ]
 
-    save_jobs(jobs, source="test_src", cap=2)
+    save_jobs(jobs, source="greenhouse", cap=2)
 
-    kept = {d["source_job_id"] for d in mock_sync_db.jobs.find({})}
+    kept = {d["source_job_id"] for d in pg.execute("select source_job_id from public.jobs")}
     assert kept == {"fresh", "older"}
