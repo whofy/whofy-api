@@ -16,6 +16,7 @@ Guards:
 import time
 from datetime import datetime, timezone, timedelta
 
+from ingestion.processing.retention import RETENTION_DAYS
 from ingestion.processing.storage import (
     save_jobs,
     cleanup_old_data,
@@ -117,11 +118,19 @@ def test_save_jobs_normalizes_location(pg):
 # ─────────────────────────────────────────────────────────────
 
 def test_save_jobs_skips_too_old(pg):
-    """Jobs whose posted_at is beyond MAX_AGE_DAYS should be filtered at save time."""
+    """Jobs whose posted_at is older than RETENTION_DAYS should be filtered at save time."""
     old = datetime.now(timezone.utc) - timedelta(days=40)
     result = save_jobs([_job_dict(posted_at=old)], source="greenhouse")
     assert result["too_old_skipped"] == 1
     assert _count(pg) == 0
+
+
+def test_old_job_goes_even_when_the_company_still_lists_it(pg):
+    """Seen in today's run, but posted too long ago. The day before the limit it stays."""
+    _add(pg, "still listed, too old", posted_days=RETENTION_DAYS + 1)
+    _add(pg, "still listed, in time", posted_days=RETENTION_DAYS - 1)
+    assert cleanup_old_data()["deleted"] == 1
+    assert _one(pg)["source_job_id"] == "still listed, in time"
 
 
 def test_save_jobs_counts_schema_rejected(pg):
@@ -235,15 +244,15 @@ def _add(pg, name, last_seen_days=0, posted_days=0):
 
 def test_cleanup_deletes_old_jobs_and_keeps_fresh_ones(pg):
     """Age is judged by last_seen_at and posted_at, never by added_at."""
-    _add(pg, "not seen lately", last_seen_days=15)
-    _add(pg, "posted long ago", posted_days=15)
+    _add(pg, "not seen lately", last_seen_days=RETENTION_DAYS + 1)
+    _add(pg, "posted long ago", posted_days=RETENTION_DAYS + 1)
     _add(pg, "fresh")
     assert cleanup_old_data()["deleted"] == 2
     assert _one(pg)["source_job_id"] == "fresh"
 
 
 def test_cleanup_keeps_a_saved_job_and_marks_it_expired(pg):
-    job_id = _add(pg, "old but saved", last_seen_days=15)
+    job_id = _add(pg, "old but saved", last_seen_days=RETENTION_DAYS + 1)
     user = pg.execute(
         "insert into auth.users (id, email) values (gen_random_uuid(), 'a@example.com') returning id"
     ).fetchone()["id"]
@@ -255,7 +264,7 @@ def test_cleanup_keeps_a_saved_job_and_marks_it_expired(pg):
 
 
 def test_cleanup_marks_a_job_that_is_saved_while_it_runs(pg, save_during):
-    job_id = _add(pg, "saved right now", last_seen_days=15)
+    job_id = _add(pg, "saved right now", last_seen_days=RETENTION_DAYS + 1)
     cleaned = save_during(job_id, cleanup_old_data)
     assert (cleaned["expired"], cleaned["deleted"]) == (1, 0)
     assert _one(pg)["expired_at"] is not None

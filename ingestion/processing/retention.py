@@ -1,7 +1,8 @@
 """How many days a job stays in Whofy. This is the one place to change it.
 
-A job goes when it was posted more than RETENTION_DAYS ago, or when its source
-has not listed it for that long. Saved jobs stay, marked as expired.
+A job goes RETENTION_DAYS after it was posted, even when its source still lists it:
+many companies forget to take a filled job down. A job without a date goes when its
+source has not listed it for that long. Saved jobs stay, marked as expired.
 
 Used by:
 - checks.py, so old jobs are skipped before any slow work is done on them
@@ -16,4 +17,4 @@ The chatbot's prompt has the number as text, so change it there too.
 tests/test_retention.py fails if the prompt or a fetcher no longer agrees.
 """
 
-RETENTION_DAYS = 14
+RETENTION_DAYS = 30

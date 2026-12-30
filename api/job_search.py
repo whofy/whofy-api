@@ -99,7 +99,7 @@ def build_filter(
             params[f"place{i}"] = tokens
         where.append(f"({' or '.join(options)})")
 
-    # Jobs are only kept for RETENTION_DAYS (14), so "month" gives nearly all.
+    # Jobs are only kept for RETENTION_DAYS (30), so "month" gives all of them.
     days = {"today": 1, "week": 7, "month": 30}.get(posted)
     if days:
         # Lever gives no post date, so judge its jobs by when we first saw them.
