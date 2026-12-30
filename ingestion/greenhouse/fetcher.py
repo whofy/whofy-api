@@ -58,9 +58,8 @@ def fetch_greenhouse_jobs(company: dict) -> list[dict]:
             "location": location,
             "raw_description": raw_content,
             "apply_url": job.get("absolute_url", ""),
-            # Known weak spot: updated_at is the last edit, not the day the job was
-            # posted. The real date is in `first_published`.
-            "posted_at": datetime.fromisoformat(job.get("updated_at").replace("Z", "+00:00")) if job.get("updated_at") else None,
+            # Not `updated_at`: that is the last edit, which makes old jobs look new.
+            "posted_at": datetime.fromisoformat(job.get("first_published").replace("Z", "+00:00")) if job.get("first_published") else None,
         })
 
     return normalized
