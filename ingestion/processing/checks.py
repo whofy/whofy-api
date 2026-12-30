@@ -3,7 +3,8 @@
 pipeline.py runs both on every job. storage.py checks again just before saving,
 but skips the slow language check when the pipeline has already done it.
 
-When a check can't tell, it keeps the job. The tech-job check is in
+When a check can't tell, it keeps the job. Jobs without any date never get this
+far: pipeline.py drops them first. The tech-job check is in
 tech_filter.py.
 """
 from datetime import datetime, timedelta, timezone

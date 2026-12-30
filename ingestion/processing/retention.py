@@ -1,8 +1,9 @@
 """How many days a job stays in Whofy. This is the one place to change it.
 
 A job goes RETENTION_DAYS after it was posted, even when its source still lists it:
-many companies forget to take a filled job down. A job without a date goes when its
-source has not listed it for that long. Saved jobs stay, marked as expired.
+many companies forget to take a filled job down. pipeline.py does not keep jobs
+without a posting date, because we can't tell when they have to go. Saved
+jobs stay, marked as expired.
 
 Used by:
 - checks.py, so old jobs are skipped before any slow work is done on them

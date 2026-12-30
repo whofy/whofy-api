@@ -13,9 +13,14 @@ Guards:
   - Small-batch (< 300) path runs synchronously without needing an MP executor
 """
 
+from datetime import datetime, timezone
+
 import pytest
 
 from ingestion.processing.pipeline import process_single_job, process_jobs_batch
+
+# Jobs without a posting date are dropped, so every job here needs one.
+TODAY = datetime.now(timezone.utc)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -27,11 +32,21 @@ def test_process_single_job_rejects_non_tech():
     job = {
         "title": "Registered Nurse",
         "raw_description": "<p>Provide patient care in our hospital ward.</p>",
-        "location": "Bengaluru, India",
+        "location": "Bengaluru, India", "posted_at": TODAY,
     }
     result = process_single_job(job)
     assert result["filtered_reason"] == "tech"
     assert "required_skills" not in result
+
+
+@pytest.mark.parametrize("missing", [{}, {"posted_at": None}, {"posted_at": ""}])
+def test_job_without_a_posting_date_is_dropped(missing):
+    """We could not tell when its 30 days are over, so it would stay for ever."""
+    job = {"title": "Backend Engineer", "raw_description": "<p>Python and Django.</p>", **missing}
+    result = process_jobs_batch([job])
+    assert result["accepted"] == []
+    assert result["no_date_filtered"] == 1
+    assert result["too_old_filtered"] == 0
 
 
 def test_process_single_job_rejects_non_english():
@@ -42,7 +57,7 @@ def test_process_single_job_rejects_non_english():
             "<p>Buscamos un ingeniero de software con experiencia en desarrollo backend "
             "para unirse a nuestro equipo. Se requiere conocimiento sólido de Python.</p>"
         ),
-        "location": "Madrid",
+        "location": "Madrid", "posted_at": TODAY,
     }
     result = process_single_job(job)
     assert result["filtered_reason"] == "lang"
@@ -61,7 +76,7 @@ def test_process_single_job_enriches_accepted_job():
             "You'll work with Python, PostgreSQL, and Docker on our platform team. "
             "This is a fully remote position.</p>"
         ),
-        "location": "Bengaluru, India",
+        "location": "Bengaluru, India", "posted_at": TODAY,
     }
     result = process_single_job(job)
     assert result["filtered_reason"] is None
@@ -78,7 +93,7 @@ def test_process_single_job_preserves_provider_supplied_work_type():
     job = {
         "title": "Software Engineer",
         "raw_description": "<p>Great role for backend Python developers with cloud experience.</p>",
-        "location": "New York",
+        "location": "New York", "posted_at": TODAY,
         "work_type": "Hybrid",  # provider-supplied — must survive
     }
     result = process_single_job(job)
@@ -90,7 +105,7 @@ def test_process_single_job_strips_raw_description():
     job = {
         "title": "Backend Engineer",
         "raw_description": "<p>Python, Django, AWS. Great backend developer role for our team.</p>",
-        "location": "Remote",
+        "location": "Remote", "posted_at": TODAY,
     }
     result = process_single_job(job)
     assert "raw_description" not in result
@@ -102,22 +117,22 @@ def test_process_single_job_strips_raw_description():
 
 def test_process_jobs_batch_empty_input_returns_empty_counts():
     result = process_jobs_batch([])
-    assert result == {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0}
+    assert result == {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0, "no_date_filtered": 0}
 
 
 def test_process_jobs_batch_counts_filters_correctly():
     """Batch result must correctly split accepted / tech-filtered / lang-filtered."""
     jobs = [
         # accepted
-        {"title": "Backend Engineer", "raw_description": "<p>Python and Django. Great role for a backend developer.</p>", "location": "Remote"},
+        {"title": "Backend Engineer", "raw_description": "<p>Python and Django. Great role for a backend developer.</p>", "location": "Remote", "posted_at": TODAY},
         # tech filtered
-        {"title": "Registered Nurse", "raw_description": "<p>Patient care.</p>", "location": "Hospital"},
+        {"title": "Registered Nurse", "raw_description": "<p>Patient care.</p>", "location": "Hospital", "posted_at": TODAY},
         # lang filtered
         {"title": "Desarrollador Backend",
          "raw_description": "<p>Buscamos un desarrollador backend con experiencia en Python y bases de datos relacionales.</p>",
-         "location": "Madrid"},
+         "location": "Madrid", "posted_at": TODAY},
         # accepted
-        {"title": "Data Scientist", "raw_description": "<p>Python, SQL, machine learning experience needed for our data science team.</p>", "location": "London"},
+        {"title": "Data Scientist", "raw_description": "<p>Python, SQL, machine learning experience needed for our data science team.</p>", "location": "London", "posted_at": TODAY},
     ]
     result = process_jobs_batch(jobs)
     assert len(result["accepted"]) == 2
@@ -136,7 +151,7 @@ def test_process_jobs_batch_small_batch_runs_synchronously():
     jobs = [
         {"title": f"Backend Engineer {i}",
          "raw_description": "<p>Python and Django role for backend developers.</p>",
-         "location": "Remote"}
+         "location": "Remote", "posted_at": TODAY}
         for i in range(10)
     ]
     # Not passing mp_executor — should still work fine
@@ -153,7 +168,7 @@ INTRO = "<p>We are a defense company using computer vision to protect people aro
 
 def _company_jobs(count, extra=lambda i: "", company="Acme"):
     return [
-        {"source": "greenhouse", "company": company, "title": f"Software Engineer {i}", "location": "",
+        {"source": "greenhouse", "company": company, "title": f"Software Engineer {i}", "location": "", "posted_at": TODAY,
          "raw_description": f"{INTRO}<ul><li>Team {i} builds software in Python</li>{extra(i)}</ul>"}
         for i in range(count)
     ]

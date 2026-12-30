@@ -1,8 +1,8 @@
 """Regression guards for jobs that carry no posting date.
 
-Undated jobs are a supported, normal case — a source can leave the date out,
-and Workday hands us human strings ("Posted 5 Days Ago") that don't
-always parse. Two separate bugs punished them:
+The daily run drops them in pipeline.py. Saving still has to survive one: a source
+can leave the date out, and Workday hands us human strings ("Posted 5 Days Ago")
+that don't always parse. Two separate bugs came from that:
 
   C-01  Workday wrote "" instead of None for an unparseable date. Job.posted_at
         is Optional[datetime]; "" is neither, so validation rejected the whole
@@ -71,8 +71,8 @@ def test_empty_string_posted_at_normalizes_to_none_not_validation_error():
     assert job.posted_at is None
 
 
-def test_workday_undated_listing_is_saved_not_schema_rejected(pg):
-    """A Workday row whose postedOn didn't parse must reach the database."""
+def test_undated_job_is_not_schema_rejected(pg):
+    """save_jobs itself accepts a job without a date."""
     result = save_jobs([_job_dict(posted_at=None)], source="workday")
 
     assert result["schema_rejected"] == 0

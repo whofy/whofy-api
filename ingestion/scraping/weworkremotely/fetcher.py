@@ -83,7 +83,7 @@ def fetch_wwr_jobs() -> list[dict]:
         company, title = _parse_title(raw_title.text)
         posted_at = _parse_date(item)
 
-        # Unlike in other sources, a job without a date is skipped too.
+        # pipeline.py would drop these too. Skipping them here saves the work below.
         if not posted_at or is_too_old(posted_at):
             skipped_old += 1
             continue
