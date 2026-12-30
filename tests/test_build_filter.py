@@ -1,8 +1,8 @@
 """Tests for the filters on /api/matches, run against real rows.
 
 Guards a few historical bugs:
-  - Filtering on `posted_at` alone hid every Lever job, because Lever publishes
-    no post date.
+  - Filtering on `posted_at` alone hid every Lever job, because we stored them
+    without a post date.
   - Picking a location and a date together silently dropped one of them.
   - "Bengaluru, India" must stay one place, not "Bengaluru" or "India".
 """

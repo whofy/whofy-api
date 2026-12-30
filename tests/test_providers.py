@@ -92,7 +92,13 @@ def test_lever_parses_payload():
             "descriptionPlain": "We are looking for a great engineer to join our team.",
             "lists": [{"content": "<ul><li>Python</li><li>Django</li></ul>"}],
             "hostedUrl": "https://jobs.lever.co/testco/abc-123",
-        }
+            "createdAt": 1786469891368,
+        },
+        {
+            "id": "def-456",
+            "text": "Data Engineer",
+            "hostedUrl": "https://jobs.lever.co/testco/def-456",
+        },
     ]
     responses.add(
         responses.GET,
@@ -107,7 +113,9 @@ def test_lever_parses_payload():
     _assert_canonical_shape(jobs, "lever")
     assert jobs[0]["source_job_id"] == "lv_abc-123"
     assert jobs[0]["work_type"] == "Remote"  # mapped from workplaceType
-    assert jobs[0]["posted_at"] is None  # Lever doesn't expose date
+    # Milliseconds, not seconds: read wrongly, the date would be far in the future.
+    assert jobs[0]["posted_at"].replace(microsecond=0) == datetime(2026, 8, 11, 17, 38, 11, tzinfo=timezone.utc)
+    assert jobs[1]["posted_at"] is None  # no date sent
 
 
 # ─────────────────────────────────────────────────────────────

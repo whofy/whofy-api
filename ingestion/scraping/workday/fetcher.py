@@ -100,7 +100,7 @@ def fetch_workday_jobs(company: dict) -> list[dict]:
             # None, not "" — Job.posted_at is Optional[datetime], and an empty
             # string fails validation, which silently binned every posting whose
             # `postedOn` string we couldn't parse. Undated jobs are a supported
-            # case (Lever has no dates at all); the API's `posted` filter falls
+            # case; the API's `posted` filter falls
             # back to added_at for them. See build_filter in api/job_search.py.
             posted_at = _posted_at_from_age(days_ago) if days_ago is not None else None
 

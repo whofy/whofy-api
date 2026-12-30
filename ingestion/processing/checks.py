@@ -25,7 +25,7 @@ def is_too_old(posted_at) -> bool:
     """True when the job was posted more than RETENTION_DAYS ago.
 
     Accepts a datetime or an ISO string. A missing or unreadable date gives
-    False, because we have no date at all for some sources (Lever).
+    False, because we can't tell how old the job is.
     """
     if isinstance(posted_at, str):
         try:

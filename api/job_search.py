@@ -102,8 +102,8 @@ def build_filter(
     # Jobs are only kept for RETENTION_DAYS (30), so "month" gives all of them.
     days = {"today": 1, "week": 7, "month": 30}.get(posted)
     if days:
-        # Lever gives no post date, so judge its jobs by when we first saw them.
-        # Otherwise picking any date would hide them all.
+        # A job without a post date is judged by when we first saw it.
+        # Otherwise picking any date would hide it.
         where.append(
             "(j.posted_at >= %(since)s or (j.posted_at is null and j.added_at >= %(since)s))"
         )

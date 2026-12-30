@@ -1,7 +1,7 @@
 """Regression guards for jobs that carry no posting date.
 
-Undated jobs are a supported, normal case — Lever exposes no post date at
-all, and Workday hands us human strings ("Posted 5 Days Ago") that don't
+Undated jobs are a supported, normal case — a source can leave the date out,
+and Workday hands us human strings ("Posted 5 Days Ago") that don't
 always parse. Two separate bugs punished them:
 
   C-01  Workday wrote "" instead of None for an unparseable date. Job.posted_at
