@@ -249,6 +249,13 @@ def test_source_whose_jobs_are_all_refused_when_saving_fails(monkeypatch):
         clean_and_save(_company_jobs(3), "greenhouse")
 
 
+def test_source_with_only_old_jobs_does_not_fail(monkeypatch):
+    """Hacker News has one thread a month, so all its jobs get too old together."""
+    _fake_save(monkeypatch)
+    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    clean_and_save([{**job, "posted_at": old} for job in _company_jobs(3)], "hackernews")
+
+
 def test_source_with_jobs_does_not_fail(monkeypatch):
     _fake_save(monkeypatch)
     clean_and_save(_company_jobs(3), "greenhouse")

@@ -197,8 +197,8 @@ def clean_and_save(jobs: list[dict], source: str, mp_executor: ProcessPoolExecut
     """The last step of every source: filter the fetched jobs, add their details
     and save them. `source` is the id used in public.job_sources, like "lever".
 
-    Raises an error when nothing was saved. A source that works always has some
-    jobs for us, so this means it is down or changed its format."""
+    Raises an error when nothing was saved: then the source is down or changed its
+    format. Only when all its jobs are too old it still works, it just has no new ones."""
     print(f"Total jobs fetched: {len(jobs)}")
     batch = process_jobs_batch(jobs, mp_executor=mp_executor)
     accepted = batch["accepted"]
@@ -209,5 +209,6 @@ def clean_and_save(jobs: list[dict], source: str, mp_executor: ProcessPoolExecut
     )
     saved = save_jobs(accepted, source=source)
     print(f"Saved to database: {saved}")
-    if saved["upserted"] + saved["modified"] == 0:
+    only_old_jobs = jobs and batch["too_old_filtered"] == len(jobs)
+    if saved["upserted"] + saved["modified"] == 0 and not only_old_jobs:
         raise RuntimeError(f"no jobs saved ({len(jobs)} fetched, {len(accepted)} accepted)")

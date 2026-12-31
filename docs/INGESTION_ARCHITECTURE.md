@@ -12,7 +12,7 @@ It runs on GitHub Actions, not inside the API.
 | 3. Filter | Drop jobs that have no posting date, were posted more than 30 days ago, are not tech, or are not in English | `pipeline.py`, `checks.py` and `tech_filter.py` in `ingestion/processing/` |
 | 4. Add details | Find skills, work type and experience level in the text | `ingestion/processing/enrich.py` |
 | 5. Save | Tidy the location, check every field, add new jobs and update known ones | `save_jobs()` in `ingestion/processing/storage.py` |
-| 6. Clean up | Remove jobs posted more than 30 days ago. Saved jobs stay, marked as expired | `cleanup_old_data()` in the database |
+| 6. Clean up | Remove jobs posted, or last seen in a source, more than 30 days ago. Saved jobs stay, marked as expired | `cleanup_old_data()` in the database |
 | 7. Remove copies | The same job from two sources is kept once | `maintenance/dedupe_jobs.py` |
 
 Jobs that fail the check in step 5 are written to the `ingestion_rejections` table, so we can see why.

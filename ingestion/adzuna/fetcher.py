@@ -73,8 +73,8 @@ HEADERS = {
 def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dict]:
     """The newest jobs for one search in one country, in the shape pipeline.py
     expects. Returns what it has so far when a page can't be read. Raises
-    RateLimitExhausted when our limit is used up, and SearchFailed when Adzuna keeps
-    giving a server error."""
+    RateLimitExhausted when our limit is used up, and SearchFailed when Adzuna can't
+    be reached or keeps giving a server error."""
     if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
         print("  ADZUNA_APP_ID and ADZUNA_APP_KEY not set, skipping")
         return []
@@ -92,7 +92,6 @@ def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dic
             "sort_by": "date",
         }
 
-        resp = None
         for attempt in range(1, MAX_RETRIES + 1):
             try:
                 _BUCKET.acquire()
@@ -100,8 +99,7 @@ def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dic
             except requests.RequestException as e:
                 # Only the kind of error: its text has the web address with our key.
                 print(f"  Error fetching Adzuna ({country}) page {page}: {type(e).__name__}")
-                resp = None
-                break
+                raise SearchFailed(type(e).__name__) from None
 
             # 429 = our limit is used up; 500/502/503/504 = a problem at Adzuna.
             # Both get retried with backoff.
@@ -118,8 +116,6 @@ def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dic
 
             break
 
-        if resp is None:
-            break
         if resp.status_code == 400:
             break
         if resp.status_code != 200:
