@@ -48,8 +48,15 @@ def test_greenhouse_parses_payload():
                 "location": {"name": "Bengaluru, India"},
                 "content": "<p>Join our team.</p>",
                 "absolute_url": "https://boards.greenhouse.io/testco/jobs/12345",
+                "first_published": "2026-04-22T10:43:34-04:00",
                 "updated_at": "2026-08-05T10:00:00Z",
-            }
+            },
+            {
+                "id": 67890,
+                "title": "Data Engineer",
+                "absolute_url": "https://boards.greenhouse.io/testco/jobs/67890",
+                "updated_at": "2026-08-05T10:00:00Z",
+            },
         ]
     }
     responses.add(
@@ -66,7 +73,9 @@ def test_greenhouse_parses_payload():
     assert jobs[0]["source_job_id"] == "gh_12345"
     assert jobs[0]["company"] == "TestCo"
     assert jobs[0]["company_domain"] == "testco.com"
-    assert isinstance(jobs[0]["posted_at"], datetime)
+    # The day it was first published. The last edit is never used, also not as a fallback.
+    assert jobs[0]["posted_at"] == datetime.fromisoformat("2026-04-22T10:43:34-04:00")
+    assert jobs[1]["posted_at"] is None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -83,7 +92,13 @@ def test_lever_parses_payload():
             "descriptionPlain": "We are looking for a great engineer to join our team.",
             "lists": [{"content": "<ul><li>Python</li><li>Django</li></ul>"}],
             "hostedUrl": "https://jobs.lever.co/testco/abc-123",
-        }
+            "createdAt": 1786469891368,
+        },
+        {
+            "id": "def-456",
+            "text": "Data Engineer",
+            "hostedUrl": "https://jobs.lever.co/testco/def-456",
+        },
     ]
     responses.add(
         responses.GET,
@@ -98,7 +113,9 @@ def test_lever_parses_payload():
     _assert_canonical_shape(jobs, "lever")
     assert jobs[0]["source_job_id"] == "lv_abc-123"
     assert jobs[0]["work_type"] == "Remote"  # mapped from workplaceType
-    assert jobs[0]["posted_at"] is None  # Lever doesn't expose date
+    # Milliseconds, not seconds: read wrongly, the date would be far in the future.
+    assert jobs[0]["posted_at"].replace(microsecond=0) == datetime(2026, 8, 11, 17, 38, 11, tzinfo=timezone.utc)
+    assert jobs[1]["posted_at"] is None  # no date sent
 
 
 # ─────────────────────────────────────────────────────────────

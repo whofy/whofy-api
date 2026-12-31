@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 CHAT_MODEL = "qwen/qwen3.8-27b"  # not the resume model: Groq limits each model separately
 
 # When something changes on the website, change it here too, or the chatbot tells
-# people something wrong. The "14 days" is checked by tests/test_retention.py.
+# people something wrong. The "30 days" is checked by tests/test_retention.py.
 #
 # Not true today, to be corrected:
 # - It says the experience level is read from the resume. Only the skills and
@@ -62,7 +62,7 @@ Here is how Whofy works — use this knowledge to answer user questions:
 - Himalayas (remote job aggregator)
 - Adzuna (job search engine covering India, US, UK, Canada, Australia, and more)
 - Workday, We Work Remotely, and Hacker News (additional sources)
-- The database holds thousands of live tech listings. New jobs are added every 24 hours, and roles not seen for 14 days are removed
+- The database holds thousands of live tech listings. New jobs are added every 24 hours, and roles posted more than 30 days ago are removed
 
 **Filters available:**
 - Skills (pre-filled from your resume — you can add or remove them)

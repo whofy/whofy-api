@@ -7,6 +7,8 @@ ingest_api.py runs this every day. To run only this source (it saves to the
 database in `.env`):
     uv run python -m ingestion.lever.fetcher
 """
+from datetime import datetime, timezone
+
 import requests
 
 from ingestion.processing.companies import fetch_all_companies, load_companies
@@ -82,8 +84,9 @@ def fetch_lever_jobs(company: dict) -> list[dict]:
             "description": description,
             "detection_text": detection_text,
             "apply_url": job.get("hostedUrl", ""),
-            # Known weak spot: Lever does send a date (`createdAt`), but we don't read it.
-            "posted_at": None,
+            # Lever has no publishing date, only the day the job was created. It is a
+            # number: milliseconds since 1970.
+            "posted_at": datetime.fromtimestamp(job["createdAt"] / 1000, tz=timezone.utc) if job.get("createdAt") else None,
             "work_type": workplace_type,
         })
 

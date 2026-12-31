@@ -28,6 +28,10 @@ def test_age_check_uses_shared_retention_window():
     assert storage.is_too_old is is_too_old
 
 
+def test_jobs_are_kept_for_30_days():
+    assert RETENTION_DAYS == 30
+
+
 def test_fetchers_do_not_declare_their_own_age_cutoff():
     """
     Himalayas / WWR / Workday each used to carry MAX_AGE_DAYS = 30. Fetching
@@ -53,6 +57,6 @@ def test_chatbot_prompt_states_the_real_retention_window():
     """
     from chatbot.chat_service import SYSTEM_PROMPT
 
-    assert f"{RETENTION_DAYS} days are removed" in SYSTEM_PROMPT, (
+    assert f"posted more than {RETENTION_DAYS} days ago are removed" in SYSTEM_PROMPT, (
         "chatbot system prompt no longer states the real retention window"
     )

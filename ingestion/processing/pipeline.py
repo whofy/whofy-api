@@ -1,7 +1,7 @@
 """What happens to every job between fetching and saving.
 
 Every source ends with `clean_and_save(jobs, source)`, which:
-1. drops jobs that are too old, not tech or not in English,
+1. drops jobs that have no posting date, are too old, not tech or not in English,
 2. adds the description, skills, work type and experience level,
 3. removes skills that only come from text a company puts in all its jobs,
 4. hands the rest to storage.py to be saved.
@@ -21,8 +21,8 @@ def process_single_job(job: dict) -> dict | None:
     """Check one job and add its details.
 
     Always returns the job. `filtered_reason` tells what happened to it:
-    "too_old", "tech" (not a tech job) or "lang" (not English) when it is
-    dropped, and None when it is kept.
+    "no_date", "too_old", "tech" (not a tech job) or "lang" (not English) when it
+    is dropped, and None when it is kept.
 
     Most sources give `raw_description` (HTML). Lever already gives the finished
     `description` and `detection_text`, so those are used as they are.
@@ -32,9 +32,10 @@ def process_single_job(job: dict) -> dict | None:
     location = job.get("location", "")
 
     # 1. Age filter — cheapest check, run first so old jobs never pay for
-    #    HTML stripping, regex, or langdetect.
-    if is_too_old(job.get("posted_at")):
-        job["filtered_reason"] = "too_old"
+    #    HTML stripping, regex, or langdetect. Without a date we can't tell when
+    #    the job has to go, so it is not kept either.
+    if not job.get("posted_at") or is_too_old(job["posted_at"]):
+        job["filtered_reason"] = "too_old" if job.get("posted_at") else "no_date"
         if "raw_description" in job:
             del job["raw_description"]
         return job
@@ -143,7 +144,7 @@ def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None
     group of processes that all sources share in a full run.
     """
     if not jobs:
-        return {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0}
+        return {"accepted": [], "tech_filtered": 0, "lang_filtered": 0, "too_old_filtered": 0, "no_date_filtered": 0}
         
     # For a small batch, sending the jobs to other processes costs more than it saves.
     if len(jobs) < 300:
@@ -164,6 +165,7 @@ def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None
     tech_filtered = 0
     lang_filtered = 0
     too_old_filtered = 0
+    no_date_filtered = 0
 
     for res in results:
         reason = res.get("filtered_reason")
@@ -173,6 +175,8 @@ def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None
             lang_filtered += 1
         elif reason == "too_old":
             too_old_filtered += 1
+        elif reason == "no_date":
+            no_date_filtered += 1
         else:
             if "filtered_reason" in res:
                 del res["filtered_reason"]
@@ -185,20 +189,26 @@ def process_jobs_batch(jobs: list[dict], mp_executor: ProcessPoolExecutor = None
         "tech_filtered": tech_filtered,
         "lang_filtered": lang_filtered,
         "too_old_filtered": too_old_filtered,
+        "no_date_filtered": no_date_filtered,
     }
 
 
 def clean_and_save(jobs: list[dict], source: str, mp_executor: ProcessPoolExecutor = None) -> None:
     """The last step of every source: filter the fetched jobs, add their details
-    and save them. `source` is the id used in public.job_sources, like "lever"."""
+    and save them. `source` is the id used in public.job_sources, like "lever".
+
+    Raises an error when nothing was saved: then the source is down or changed its
+    format. Only when all its jobs are too old it still works, it just has no new ones."""
     print(f"Total jobs fetched: {len(jobs)}")
     batch = process_jobs_batch(jobs, mp_executor=mp_executor)
     accepted = batch["accepted"]
     print(
-        f"Accepted {len(accepted)}. Dropped: {batch['too_old_filtered']} too old, "
+        f"Accepted {len(accepted)}. Dropped: {batch['no_date_filtered']} without a date, "
+        f"{batch['too_old_filtered']} too old, "
         f"{batch['tech_filtered']} not tech, {batch['lang_filtered']} not English"
     )
-    if accepted:
-        print(f"Saved to database: {save_jobs(accepted, source=source)}")
-    else:
-        print("No jobs to save.")
+    saved = save_jobs(accepted, source=source)
+    print(f"Saved to database: {saved}")
+    only_old_jobs = jobs and batch["too_old_filtered"] == len(jobs)
+    if saved["upserted"] + saved["modified"] == 0 and not only_old_jobs:
+        raise RuntimeError(f"no jobs saved ({len(jobs)} fetched, {len(accepted)} accepted)")

@@ -5,6 +5,9 @@ is_non_english() in checks.py is called once per job by the pipeline, which then
 sets `lang_checked`. save_jobs only checks jobs without that flag.
 """
 
+import subprocess
+import sys
+
 from ingestion.processing.checks import is_non_english
 from ingestion.processing.storage import save_jobs
 
@@ -42,6 +45,16 @@ def test_german_text_is_non_english():
         "Lösungen für unsere Kunden im Bereich der Cloud-Infrastruktur."
     )
     assert is_non_english(title, desc) is True
+
+
+def test_language_files_are_loaded_before_the_first_check():
+    """Loaded at the first check, two sources starting together got wrong answers.
+    Needs a fresh Python: in this one, other tests have already loaded them."""
+    code = (
+        "import ingestion.processing.checks; from langdetect import detector_factory as d; "
+        "assert len(d._factory.get_lang_list()) > 50"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_empty_text_returns_false():

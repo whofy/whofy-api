@@ -23,7 +23,7 @@ The backend that powers Whofy — a FastAPI service that ingests thousands of li
 
 **Whofy** turns a resume into a ranked job shortlist. This service is responsible for three things:
 
-1. **Aggregating jobs** — a pipeline pulls live tech roles from company career pages and job boards, normalizes and de-duplicates them, and stores them in Supabase Postgres (refreshed daily, expired after 14 days).
+1. **Aggregating jobs** — a pipeline pulls live tech roles from company career pages and job boards, normalizes and de-duplicates them, and stores them in Supabase Postgres (refreshed daily, removed 30 days after they were posted).
 2. **Parsing resumes** — an uploaded PDF/DOCX is text-extracted and sent to a Groq LLM, which returns the candidate's skills and location.
 3. **Matching** — the extracted skills are scored against the job corpus and returned ranked, with server-side filtering, search, and per-user saved jobs.
 
@@ -33,7 +33,7 @@ The backend that powers Whofy — a FastAPI service that ingests thousands of li
 flowchart TB
     subgraph ingest ["Ingestion (scheduled daily)"]
       SRC["Greenhouse, Lever, Ashby,<br/>RemoteOK, Himalayas, Adzuna"] --> NORM["normalize + tech-filter + dedupe"]
-      NORM --> RET["retention: drop jobs unseen 14 days"]
+      NORM --> RET["retention: drop jobs posted over 30 days ago"]
       RET --> DB[("Supabase Postgres")]
     end
 
@@ -48,7 +48,7 @@ flowchart TB
 
 - **Multi-source job ingestion** — Greenhouse, Lever, Ashby, RemoteOK, Himalayas and Adzuna run daily; Workday, We Work Remotely and Hacker News are built but not in the daily run
 - **Normalization & de-duplication** across sources, plus a tech-role filter (drops non-tech listings)
-- **Retention** — jobs not seen for 14 days are pruned; new jobs added every 24h
+- **Retention** — jobs are removed 30 days after they were posted; new jobs added every 24h
 - **AI resume parsing** — PDF/DOCX → text → Groq LLM → structured skills and location
 - **Ranked matching** — jobs scored by how many of a user's skills they ask for
 - **Filtering & search** — source, location, work type, experience level, date posted, full-text search

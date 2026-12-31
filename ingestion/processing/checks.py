@@ -3,29 +3,31 @@
 pipeline.py runs both on every job. storage.py checks again just before saving,
 but skips the slow language check when the pipeline has already done it.
 
-When a check can't tell, it keeps the job. The tech-job check is in
+When a check can't tell, it keeps the job. Jobs without any date never get this
+far: pipeline.py drops them first. The tech-job check is in
 tech_filter.py.
 """
 from datetime import datetime, timedelta, timezone
 
 from langdetect import DetectorFactory, detect
+from langdetect.detector_factory import init_factory
 
 from ingestion.processing.retention import RETENTION_DAYS
 
 # langdetect guesses with random numbers. A fixed seed gives the same answer
 # for the same text every time.
-#
-# Known weak spot: the first check of a run loads langdetect's language files. If
-# another source checks its jobs at that very moment, all of them count as not
-# English.
 DetectorFactory.seed = 0
+
+# Load the language files now. Otherwise the first check does it, and a source that
+# checks its jobs at that very moment gets "not English" for all of them.
+init_factory()
 
 
 def is_too_old(posted_at) -> bool:
     """True when the job was posted more than RETENTION_DAYS ago.
 
     Accepts a datetime or an ISO string. A missing or unreadable date gives
-    False, because we have no date at all for some sources (Lever).
+    False, because we can't tell how old the job is.
     """
     if isinstance(posted_at, str):
         try:

@@ -78,8 +78,9 @@ def run_source_concurrently(name, fetcher, is_heavy, mp_executor=None):
     """Run one source. Errors are returned, not raised, so one broken source
     never stops the others.
 
-    Known weak spot: the fetchers catch most network errors themselves and return no
-    jobs. So a source that can't be reached still counts as "success" here."""
+    The fetchers catch most network errors themselves, so a source counts as failed
+    when it saves no jobs at all (see clean_and_save in pipeline.py). Known weak spot:
+    a source that is only partly broken still counts as "success"."""
     log_prefix.set(name)
     start_time = time.time()
     print(f"Started fetching at {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}")
