@@ -11,13 +11,14 @@ Guards:
   - raw_description is stripped after processing (IPC memory saving)
   - process_jobs_batch counts filters correctly and handles the empty-input case
   - Small-batch (< 300) path runs synchronously without needing an MP executor
+  - A source that saves no jobs raises an error, so the daily run shows it as failed
 """
 
 from datetime import datetime, timezone
 
 import pytest
 
-from ingestion.processing.pipeline import process_single_job, process_jobs_batch
+from ingestion.processing.pipeline import clean_and_save, process_single_job, process_jobs_batch
 
 # Jobs without a posting date are dropped, so every job here needs one.
 TODAY = datetime.now(timezone.utc)
@@ -217,3 +218,37 @@ def test_few_jobs_are_not_enough_to_spot_company_text():
 
 def test_helper_field_is_not_left_on_the_job():
     assert all("skill_lines" not in j for j in process_jobs_batch(_company_jobs(6))["accepted"])
+
+
+# ─────────────────────────────────────────────────────────────
+# clean_and_save — a source without jobs is a broken source
+# ─────────────────────────────────────────────────────────────
+
+def _fake_save(monkeypatch, saves=True):
+    def save(jobs, source):
+        return {"upserted": len(jobs) if saves else 0, "modified": 0}
+    monkeypatch.setattr("ingestion.processing.pipeline.save_jobs", save)
+
+
+def test_source_that_fetches_nothing_fails(monkeypatch):
+    _fake_save(monkeypatch)
+    with pytest.raises(RuntimeError, match="0 fetched"):
+        clean_and_save([], "greenhouse")
+
+
+def test_source_whose_date_field_disappeared_fails(monkeypatch):
+    _fake_save(monkeypatch)
+    jobs = [{**job, "posted_at": None} for job in _company_jobs(3)]
+    with pytest.raises(RuntimeError, match="3 fetched, 0 accepted"):
+        clean_and_save(jobs, "greenhouse")
+
+
+def test_source_whose_jobs_are_all_refused_when_saving_fails(monkeypatch):
+    _fake_save(monkeypatch, saves=False)
+    with pytest.raises(RuntimeError, match="3 accepted"):
+        clean_and_save(_company_jobs(3), "greenhouse")
+
+
+def test_source_with_jobs_does_not_fail(monkeypatch):
+    _fake_save(monkeypatch)
+    clean_and_save(_company_jobs(3), "greenhouse")

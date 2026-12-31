@@ -31,9 +31,18 @@ RAW_JOB_CAP = 12000
 # threads are running.
 _BUCKET = TokenBucket(rate=0.4)
 
+# Give up after this many failed searches: then Adzuna itself is down. It is two
+# whole countries, so a problem in one country does not stop the others.
+MAX_FAILED_SEARCHES = 30
+
 class RateLimitExhausted(Exception):
     """Signals the daily quota is exhausted so main() can stop early instead of
     grinding through every remaining query with failed calls."""
+    pass
+
+
+class SearchFailed(Exception):
+    """Adzuna had a problem with this one search. The others can still work."""
     pass
 
 COUNTRIES = ["in", "us", "gb", "ca", "au", "de", "fr", "nl", "br", "sg", "nz", "pl"]
@@ -63,8 +72,9 @@ HEADERS = {
 
 def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dict]:
     """The newest jobs for one search in one country, in the shape pipeline.py
-    expects. Returns what it has so far when a page can't be read, and raises
-    RateLimitExhausted when Adzuna keeps refusing."""
+    expects. Returns what it has so far when a page can't be read. Raises
+    RateLimitExhausted when our limit is used up, and SearchFailed when Adzuna keeps
+    giving a server error."""
     if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
         print("  ADZUNA_APP_ID and ADZUNA_APP_KEY not set, skipping")
         return []
@@ -88,16 +98,19 @@ def fetch_adzuna_jobs(country: str, query: str, max_pages: int = 10) -> list[dic
                 _BUCKET.acquire()
                 resp = requests.get(url, params=params, headers=HEADERS, timeout=30)
             except requests.RequestException as e:
-                print(f"  Error fetching Adzuna ({country}) page {page}: {e}")
+                # Only the kind of error: its text has the web address with our key.
+                print(f"  Error fetching Adzuna ({country}) page {page}: {type(e).__name__}")
                 resp = None
                 break
 
-            # 429 = explicit rate limit; 503/500/502/504 = Adzuna throttling or
-            # a transient server hiccup. Both get retried with backoff.
+            # 429 = our limit is used up; 500/502/503/504 = a problem at Adzuna.
+            # Both get retried with backoff.
             if resp.status_code in (429, 500, 502, 503, 504):
                 if attempt == MAX_RETRIES:
-                    print(f"  Adzuna ({country}) page {page} still failing (HTTP {resp.status_code}) after {MAX_RETRIES} retries — quota/throttle likely exhausted.")
-                    raise RateLimitExhausted()
+                    print(f"  Adzuna ({country}) page {page} still failing (HTTP {resp.status_code}) after {MAX_RETRIES} tries.")
+                    if resp.status_code == 429:
+                        raise RateLimitExhausted()
+                    raise SearchFailed(f"HTTP {resp.status_code}")
                 backoff = 2 ** attempt
                 print(f"  HTTP {resp.status_code} ({country}, page {page}), retry {attempt}/{MAX_RETRIES} in {backoff:.0f}s...")
                 time.sleep(backoff)
@@ -151,10 +164,10 @@ def main(mp_executor=None):
     """Run every search in every country, three at a time, then clean and save the
     jobs. The same job often comes up in several searches, so it is kept once."""
     if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
-        print("ADZUNA_APP_ID and ADZUNA_APP_KEY not set, skipping Adzuna.")
-        return
+        raise RuntimeError("ADZUNA_APP_ID and ADZUNA_APP_KEY not set")
 
     all_jobs = []
+    failed_searches = 0
     seen_ids = set()
 
     tasks = []
@@ -169,6 +182,13 @@ def main(mp_executor=None):
             c, q = future_to_task[future]
             try:
                 jobs = future.result()
+            except SearchFailed:
+                failed_searches += 1
+                if failed_searches >= MAX_FAILED_SEARCHES:
+                    print(f"  {failed_searches} searches failed, Adzuna seems to be down. Saving what we have so far.")
+                    executor.shutdown(wait=False, cancel_futures=True)
+                    break
+                continue
             except Exception as e:
                 print(f"  Error fetching Adzuna jobs ({c.upper()}, '{q}'): {e}")
                 continue
@@ -192,6 +212,8 @@ def main(mp_executor=None):
                 executor.shutdown(wait=False, cancel_futures=True)
                 break
 
+    if failed_searches:
+        print(f"{failed_searches} of {len(tasks)} Adzuna searches failed.")
     clean_and_save(all_jobs, "adzuna", mp_executor)
 
 

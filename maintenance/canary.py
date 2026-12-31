@@ -42,7 +42,11 @@ class ProbeFailure(Exception):
 
 def _get_json(url: str, params: dict | None = None) -> dict | list:
     """The JSON from an address. Any status other than 200 is a failure."""
-    resp = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+    try:
+        resp = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+    except requests.RequestException as e:
+        # Not the error's own text: for Adzuna that has the address with our key.
+        raise ProbeFailure(f"{type(e).__name__} from {url}") from None
     if resp.status_code != 200:
         raise ProbeFailure(f"HTTP {resp.status_code} from {url}")
     return resp.json()

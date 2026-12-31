@@ -10,16 +10,17 @@ tech_filter.py.
 from datetime import datetime, timedelta, timezone
 
 from langdetect import DetectorFactory, detect
+from langdetect.detector_factory import init_factory
 
 from ingestion.processing.retention import RETENTION_DAYS
 
 # langdetect guesses with random numbers. A fixed seed gives the same answer
 # for the same text every time.
-#
-# Known weak spot: the first check of a run loads langdetect's language files. If
-# another source checks its jobs at that very moment, all of them count as not
-# English.
 DetectorFactory.seed = 0
+
+# Load the language files now. Otherwise the first check does it, and a source that
+# checks its jobs at that very moment gets "not English" for all of them.
+init_factory()
 
 
 def is_too_old(posted_at) -> bool:
