@@ -21,6 +21,13 @@ def test_source_yaml_loads_and_has_expected_shape(source, required_key):
         )
 
 
+@pytest.mark.parametrize("source,key", [("greenhouse", "board_token"), ("ashby", "slug"), ("lever", "slug")])
+def test_no_company_is_listed_twice(source, key):
+    """Twice in the list means every job of that company is downloaded twice."""
+    tokens = [c[key].lower() for c in load_companies(source)]
+    assert [t for t in set(tokens) if tokens.count(t) > 1] == []
+
+
 def test_load_companies_raises_on_unknown_source():
     with pytest.raises(FileNotFoundError):
         load_companies("nonexistent_source_xyz")

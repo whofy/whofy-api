@@ -1,3 +1,6 @@
+# Some of these companies come from: Employer registry by the career-ops contributors,
+# CC BY 4.0, https://github.com/career-ops-hq/career-ops (names shortened, only companies
+# with recent tech jobs kept).
 - name: Gopuff
   slug: gopuff
   domain: gopuff.com
@@ -28,3 +31,905 @@
 - name: StackBlitz
   slug: stackblitz
   domain: stackblitz.com
+- name: Acceldata
+  slug: acceldata
+  domain: acceldata.io
+- name: Accenture Construct
+  slug: AccentureConstruct
+  domain: accenture.com
+- name: Achievers
+  slug: achievers
+  domain: achievers.com
+- name: Aera Technology
+  slug: aeratechnology
+  domain: aeratechnology.com
+- name: Agate Software
+  slug: agatesoftware
+- name: Agile Defense
+  slug: agile-defense
+- name: Agiloft
+  slug: agiloft
+  domain: agiloft.com
+- name: AHEAD
+  slug: thinkahead
+  domain: ahead.com
+- name: Airalo
+  slug: airalo
+  domain: airalo.com
+- name: airSlate
+  slug: airslate
+  domain: airslate.com
+- name: Ajax Systems
+  slug: ajax
+- name: Aledade
+  slug: aledade
+- name: Alertus Technologies
+  slug: alertus
+- name: Alice & Bob
+  slug: alice-bob
+- name: Alimentiv
+  slug: alimentiv-2
+  domain: alimentiv.com
+- name: Allata
+  slug: Allata
+- name: Allegiant
+  slug: allegiantair
+  domain: allegiantair.jobs
+- name: AmSty
+  slug: amsty
+  domain: amsty.com
+- name: ANA
+  slug: ana-corp
+- name: Analytic Partners
+  slug: analyticpartners
+  domain: analyticpartners.com
+- name: AnaVation
+  slug: anavationllc
+- name: Animoca Brands
+  slug: animocabrands
+  domain: animocabrands.com
+- name: ANYbotics
+  slug: anybotics
+  domain: anybotics.com
+- name: Apollo Research
+  slug: apolloresearch
+  domain: apolloresearch.ai
+- name: Apply Digital
+  slug: applydigital
+  domain: applydigital.com
+- name: AppZen
+  slug: appzen
+  domain: appzen.com
+- name: Aprio
+  slug: Aprio
+- name: Apryse
+  slug: apryse
+- name: Arc'teryx
+  slug: arcteryx.com
+  domain: arcteryx.jp
+- name: Arcadia
+  slug: arcadia
+  domain: arcadia.io
+- name: Array Labs
+  slug: arraylabs.io
+  domain: arraylabs.io
+- name: ARSIEM
+  slug: arsiem
+  domain: arsiem.com
+- name: Artera
+  slug: artera-2
+  domain: artera.io
+- name: ASAPP
+  slug: asapp-2
+  domain: asapp.com
+- name: ATI Business Group
+  slug: atibusinessgroup
+- name: Atom Computing
+  slug: atomcomputing
+- name: Audinate
+  slug: audinate
+- name: Avive Solutions
+  slug: AviveSolutions
+  domain: avive.life
+- name: Basis
+  slug: basis
+  domain: basis.com
+- name: Bee Talents
+  slug: bee-talents
+  domain: beetalents.com
+- name: Bellese
+  slug: bellese
+- name: Bellota Labs
+  slug: bellotalabs
+- name: Belvedere Trading
+  slug: belvederetrading
+  domain: belvederetrading.com
+- name: BHG Financial
+  slug: bhg-inc
+- name: Bigblue
+  slug: bigblue
+- name: BlaBlaCar
+  slug: blablacar
+  domain: blablacar.com
+- name: BlackCloak
+  slug: BlackCloak
+  domain: blackcloak.io
+- name: Bluesight
+  slug: bluesight
+- name: Bold Orange Company
+  slug: bold-orange
+- name: Bolster
+  slug: bolster
+  domain: bolster.ai
+- name: Bounteous
+  slug: bounteous
+  domain: bounteous.com
+- name: Braviant Holdings
+  slug: braviantholdings
+- name: Brevo
+  slug: brevo
+  domain: brevo.com
+- name: Bright Machines
+  slug: brightmachines
+  domain: brightmachines.com
+- name: Brillio
+  slug: brillio-2
+  domain: brillio.com
+- name: Capital.com
+  slug: capital
+  domain: capital.com
+- name: Careology
+  slug: careology
+  domain: careology.health
+- name: Caseware
+  slug: caseware
+  domain: caseware.com
+- name: Centre for Strategic Infocomm Technologies
+  slug: csit
+- name: Centuria
+  slug: centuria
+- name: CesiumAstro
+  slug: CesiumAstro
+- name: ChowNow
+  slug: chownow
+  domain: chownow.com
+- name: CI&T
+  slug: ciandt
+  domain: ciandt.com
+- name: CIM Group, LP
+  slug: cimgroup
+- name: Cin7
+  slug: cin7
+- name: Circadia Health
+  slug: circadiahealth
+  domain: circadia.health
+- name: Civitta
+  slug: Civitta
+  domain: civitta.com
+- name: Clear Capital
+  slug: clearcapital
+- name: ClearEdge
+  slug: clearedge
+  domain: clearedgeit.com
+- name: Coalfire
+  slug: coalfire
+  domain: coalfire.com
+- name: Coates Group
+  slug: coatesgroup
+  domain: coatesgroup.com
+- name: Coderio
+  slug: coderio
+  domain: coderio.com
+- name: CoinGecko
+  slug: coingecko
+- name: CoinMarketCap
+  slug: coinmarketcap
+- name: Coins.ph
+  slug: coins
+  domain: coins.ph
+- name: Cologix
+  slug: cologix
+  domain: cologix.com
+- name: Commonwealth Fusion Systems
+  slug: cfsenergy
+- name: CompassX Group
+  slug: compassx
+- name: CompStak
+  slug: compstak
+- name: Computer World Services
+  slug: cwsc
+  domain: cwsc.com
+- name: Constantinople
+  slug: cxnpl
+- name: ControlUp
+  slug: controlup
+- name: Corbalt
+  slug: corbalt
+- name: Coupa Software
+  slug: coupa
+  domain: coupa.com
+- name: Crypto.com
+  slug: crypto
+  domain: crypto.com
+- name: Cyderes
+  slug: cyderes
+  domain: cyderes.com
+- name: D-Fend Solutions
+  slug: d-fendsolutions
+- name: DataLab USA
+  slug: datalabusa
+  domain: datalabusa.com
+- name: Dataroid
+  slug: dataroid
+  domain: dataroid.com
+- name: Dexterity
+  slug: dexterity
+- name: Diamond Foundry
+  slug: diamondfoundry
+- name: Dijital Team
+  slug: dijital-team-pty-ltd
+- name: DISHER
+  slug: disher
+- name: Distro
+  slug: distro
+- name: Doctrine
+  slug: doctrine
+  domain: doctrine.fr
+- name: Dolls Kill
+  slug: dollskill
+- name: Dozee
+  slug: dozee
+  domain: dozee.us
+- name: Drivemode
+  slug: drivemode
+- name: Duetti
+  slug: duetti
+  domain: duetti.co
+- name: Dun & Bradstreet
+  slug: dnb
+  domain: dnb.com
+- name: Duranta
+  slug: getduranta
+- name: E-Space
+  slug: espace
+- name: e184
+  slug: e184
+  domain: e184.com
+- name: Easy Street Capital
+  slug: easystreetcap
+- name: Egen
+  slug: egen
+  domain: egen.ai
+- name: Ekimetrics
+  slug: ekimetrics
+  domain: ekimetrics.com
+- name: Eko Health
+  slug: ekohealth
+  domain: ekohealth.com
+- name: Electric Mind
+  slug: electricmind
+  domain: electricmind.com
+- name: ELEKS
+  slug: eleks
+  domain: eleks.com
+- name: Element Solutions
+  slug: elementsolutions
+- name: Elroy Air
+  slug: elroyair
+- name: Emburse
+  slug: emburse
+- name: Emma
+  slug: emma-sleep
+- name: Empire State Realty Trust
+  slug: esrtreit
+  domain: esrtreit.com
+- name: Entrata
+  slug: entrata
+- name: EP Wealth Advisors
+  slug: epwealth
+- name: EQ Bank
+  slug: eqbank
+  domain: eqbank.ca
+- name: Equativ
+  slug: equativ
+  domain: equativ.com
+- name: Esper
+  slug: esper
+- name: Everbridge
+  slug: everbridge
+  domain: everbridge.com
+- name: Evry Health
+  slug: evry-health
+- name: Exowatt
+  slug: exowatt
+- name: Fantom
+  slug: fantom-corporation
+- name: Farfetch
+  slug: farfetch
+- name: FINN
+  slug: finn
+  domain: finn.com
+- name: Foodstuffs North Island
+  slug: foodstuffs
+  domain: foodstuffs.co.nz
+- name: Forbright Bank
+  slug: forbrightbank
+- name: Full Spectrum
+  slug: fullspectrumsoftware
+- name: Furientis
+  slug: furientis
+- name: Gauntlet
+  slug: gauntlet
+- name: GeoComply
+  slug: geocomply-2
+  domain: geocomply.com
+- name: GLIDE
+  slug: glide
+- name: Global Lending Services
+  slug: glsllc
+- name: GoodLeap
+  slug: goodleap
+  domain: goodleap.com
+- name: GoTo Group
+  slug: GoToGroup
+- name: GRAIL
+  slug: grailbio
+  domain: grailbio.com
+- name: Grant Street Group
+  slug: grantstreet
+  domain: grantstreet.com
+- name: Gravis Robotics
+  slug: gravisrobotics
+- name: Greenlight Financial Technology
+  slug: greenlight
+  domain: greenlight.me
+- name: Gridware
+  slug: gridware
+  domain: gridware.io
+- name: GTI Fabrication
+  slug: gtifabrication
+  domain: gtifabrication.com
+- name: Handoff
+  slug: handoff
+- name: Hermeus
+  slug: hermeus
+- name: Hevo Data
+  slug: hevodata
+  domain: hevodata.com
+- name: HHAeXchange
+  slug: hhaexchange
+- name: HighLevel
+  slug: gohighlevel
+  domain: gohighlevel.com
+- name: Highstreet IT
+  slug: highstreetit
+  domain: highstreetit.com
+- name: Houzz
+  slug: houzz
+  domain: houzz.com
+- name: HRL Laboratories
+  slug: dodmg
+  domain: hrl.com
+- name: Ibility
+  slug: ibility
+- name: IDT
+  slug: idt
+  domain: idt.net
+- name: Immiland Canada
+  slug: immiland-canada-inc
+- name: IMO Health
+  slug: imo-online
+  domain: imohealth.com
+- name: INflow Federal
+  slug: inflowfed
+- name: Innovative Solutions
+  slug: innovativesol-2
+- name: Inpay
+  slug: inpay-2
+  domain: inpay.com
+- name: Insider One
+  slug: insiderone
+  domain: insiderone.com
+- name: ION Group
+  slug: ion
+  domain: iongroup.com
+- name: ispace
+  slug: ispace-inc
+  domain: ispace-inc.com
+- name: iyzico
+  slug: iyzico
+- name: Jam City
+  slug: jamcity
+  domain: jamcity.com
+- name: Jeeves
+  slug: tryjeeves
+  domain: tryjeeves.com
+- name: Kabam
+  slug: kabam
+  domain: kabam.com
+- name: Kapta Space
+  slug: kapta-space
+  domain: kaptaspace.com
+- name: Kasada
+  slug: kasada
+  domain: kasada.io
+- name: Kepler Communications
+  slug: kepler
+  domain: kepler.space
+- name: Kimia Therapeutics
+  slug: kimiatherapeutics
+- name: Knix
+  slug: knix
+- name: Kogan.com
+  slug: kogan
+  domain: kogan.com
+- name: Lalamove
+  slug: lalamove
+  domain: lalamove.com
+- name: Laminar
+  slug: runlaminar
+  domain: runlaminar.com
+- name: Laminar Projects
+  slug: laminarprojects
+  domain: laminarprojects.com
+- name: Larian Studios
+  slug: larian
+- name: Legend
+  slug: Legend
+- name: Lendbuzz
+  slug: lendbuzz
+  domain: lendbuzz.com
+- name: LevelUp
+  slug: levelup
+- name: Life.Church
+  slug: life
+  domain: life.church
+- name: Lingaro
+  slug: lingarogroup
+- name: Lirvana Labs
+  slug: lirvanalabs
+- name: Loadsmart
+  slug: loadsmart
+- name: Lodgify
+  slug: lodgify
+- name: Loft Orbital
+  slug: loftorbital
+- name: Logz.io
+  slug: logz
+- name: Lone Wolf Technologies
+  slug: lwolf
+  domain: lwolf.com
+- name: Loop Returns
+  slug: loopreturns
+  domain: loopreturns.com
+- name: Lumotive
+  slug: lumotive
+- name: Luxury Presence
+  slug: luxurypresence
+- name: Lyra Health
+  slug: lyrahealth
+  domain: lyrahealth.com
+- name: Mable
+  slug: mable
+  domain: mable.com.au
+- name: Macquarie Technology Group
+  slug: macquarietechnologygroup
+- name: Magnet Forensics
+  slug: magnetforensics
+  domain: magnetforensics.com
+- name: Mainspring Energy
+  slug: mainspringenergy
+  domain: mainspringenergy.com
+- name: Makpar
+  slug: makpar
+  domain: makpar.com
+- name: Malt
+  slug: malt
+- name: Massive Rocket
+  slug: massive-rocket
+- name: MasterBorn
+  slug: masterborn-2
+- name: Match Group
+  slug: matchgroup
+- name: Matillion
+  slug: matillion
+  domain: matillion.com
+- name: Meesho
+  slug: meesho
+  domain: meesho.io
+- name: Megaport
+  slug: megaport
+  domain: megaport.com
+- name: Mitek Systems
+  slug: miteksystems-2
+  domain: miteksystems.com
+- name: Model N
+  slug: modeln
+  domain: modeln.com
+- name: Moonpig
+  slug: moonpig
+- name: Mujin
+  slug: mujininc
+  domain: mujin.co.jp
+- name: Mulligan Funding
+  slug: mulliganfunding
+- name: Multiply Labs
+  slug: multiplylabs
+  domain: multiplylabs.com
+- name: Musixmatch S.p.a
+  slug: musixmatch
+- name: Muttdata
+  slug: muttdata
+  domain: muttdata.ai
+- name: MYOB
+  slug: myob-2
+- name: N-Power Medicine
+  slug: npowermedicine
+- name: nahc.io
+  slug: nahc
+  domain: nahc.io
+- name: Netlight
+  slug: netlight
+- name: Netomi
+  slug: netomi
+- name: Nitra
+  slug: nitra
+- name: Nium
+  slug: nium
+  domain: nium.com
+- name: Nomagic
+  slug: Nomagic
+  domain: nomagic.ai
+- name: Novara
+  slug: novara
+  domain: novara.com
+- name: Novaspace
+  slug: novaspace
+- name: Numeris
+  slug: numeris
+- name: NUVACORE
+  slug: nuvacore
+- name: Objective
+  slug: objective
+  domain: objective.com.au
+- name: Octopus Energy Group
+  slug: octoenergy
+  domain: octopus.energy
+- name: Odin Dynamics
+  slug: odin-dynamics
+- name: Olo
+  slug: olo
+  domain: olo.com
+- name: Omnisend
+  slug: omnisend
+- name: Onit
+  slug: onit
+- name: Oowlish Technology
+  slug: oowlish
+  domain: oowlish.com
+- name: OpenX
+  slug: openx
+  domain: openx.com
+- name: Outsight
+  slug: outsight
+  domain: outsight.ai
+- name: Parallel Wireless
+  slug: parallelwireless
+  domain: parallelwireless.com
+- name: Pattern
+  slug: pattern
+  domain: pattern.com
+- name: Paytm
+  slug: paytm
+  domain: paytm.com
+- name: PayU GPO
+  slug: payugpo
+  domain: payu.com
+- name: PDI Technologies
+  slug: pditechnologies
+- name: PeopleGrove
+  slug: peoplegrove
+  domain: peoplegrove.com
+- name: Perforce
+  slug: perforce
+  domain: perforce.com
+- name: PicCollage
+  slug: piccollage
+  domain: piccollage.com
+- name: Pickle Robot
+  slug: picklerobot
+- name: Pigment
+  slug: pigment
+  domain: pigment.com
+- name: PingWind
+  slug: pingwind
+  domain: pingwind.com
+- name: Pivot Energy
+  slug: pivotenergy
+  domain: pivotenergy.net
+- name: Planet Technologies
+  slug: planettechnologies
+- name: Planner5D
+  slug: planner5d
+  domain: planner5d.com
+- name: Platinum Technologies
+  slug: pt78
+- name: PointClickCare
+  slug: pointclickcare
+  domain: pointclickcare.com
+- name: Porter
+  slug: porter
+- name: Prime Electric
+  slug: primee
+  domain: primee.com
+- name: Prominent Edge
+  slug: prominentedge
+- name: Prosper
+  slug: prosper
+  domain: prosper.com
+- name: Protolabs
+  slug: protolabs
+- name: Provectus
+  slug: provectus
+- name: PURVIS Systems
+  slug: purvis
+- name: Qover
+  slug: Qover
+  domain: qover.com
+- name: Qrypt
+  slug: qrypt
+  domain: qrypt.com
+- name: Qualysoft
+  slug: qualysoft
+  domain: qualysoft.com
+- name: Quandri
+  slug: quandri
+  domain: quandri.io
+- name: Quantum Health
+  slug: quantum-health
+  domain: quantum-health.com
+- name: RainFocus
+  slug: rainfocus
+- name: Raya
+  slug: raya
+- name: Redhorse
+  slug: redhorsecorp
+  domain: redhorsecorp.com
+- name: Redox
+  slug: redoxengine
+  domain: redoxengine.com
+- name: REEKON Tools
+  slug: reekon-tools
+  domain: reekon.tools
+- name: Reign
+  slug: reign
+  domain: reign.com
+- name: Relay Robotics
+  slug: relayrobotics.com
+  domain: relayrobotics.com
+- name: Restaurant365
+  slug: restaurant365
+- name: Reveal Technology
+  slug: revealtech
+- name: RGi
+  slug: rgi
+- name: Riptide Technology
+  slug: RiptideTech
+- name: Ro
+  slug: ro
+- name: RosaicLabs
+  slug: rosaiclabs
+  domain: rosaiclabs.com
+- name: RYZ Labs
+  slug: RyzLabs
+  domain: ryzlabs.com
+- name: Scaleway
+  slug: scaleway
+- name: Scality
+  slug: scality
+  domain: scality.com
+- name: Scott Logic
+  slug: scottlogic
+- name: ShyftLabs
+  slug: shyftlabs
+- name: Significance
+  slug: significanceinc
+- name: Simbe Robotics
+  slug: SimbeRobotics
+- name: SimonMed Imaging
+  slug: simonmed
+- name: SkyBox Labs
+  slug: skyboxlabs
+  domain: skyboxlabs.com
+- name: SkySlope
+  slug: skyslope
+  domain: skyslope.com
+- name: Skyways
+  slug: skyways
+- name: Smarsh
+  slug: smarsh
+- name: Smart Working Solutions
+  slug: smart-working-solutions
+- name: Smile Digital Health
+  slug: smiledigitalhealth
+- name: SnapLogic
+  slug: snaplogic
+  domain: snaplogic.com
+- name: Softdocs
+  slug: softdocs
+- name: Sonar
+  slug: sonarsource
+  domain: sonarsource.com
+- name: Source
+  slug: source.ai
+  domain: source.ai
+- name: Spiria
+  slug: spiria
+- name: Spreetail
+  slug: spreetail
+  domain: spreetail.com
+- name: Sprinto
+  slug: Sprinto
+  domain: sprinto.com
+- name: SteerBridge
+  slug: steerbridge
+- name: Streck
+  slug: streck
+  domain: streck.com
+- name: Subsense
+  slug: subsense
+- name: SunSource
+  slug: sunsrce
+  domain: sunsrce.com
+- name: Synergy ECP
+  slug: synergyecp
+- name: Sysdig
+  slug: sysdig
+- name: T5 Data Centers
+  slug: t5datacenters-2
+- name: Telesat
+  slug: telesat
+  domain: telesat.com
+- name: Tendo
+  slug: tendo
+- name: Tenna
+  slug: tenna
+  domain: tenna.com
+- name: Teramind
+  slug: teramind
+  domain: teramind.co
+- name: Termgrid
+  slug: termgrid
+- name: Threat Tec
+  slug: threattec
+  domain: threattec.us
+- name: Tiberius Aerospace
+  slug: tiberius
+  domain: tiberius.com
+- name: Tonkean
+  slug: tonkean
+- name: Torch Dental
+  slug: torchdental
+- name: Toyota Research Institute
+  slug: tri
+  domain: tri.global
+- name: TreviPay
+  slug: trevipay
+  domain: trevipay.com
+- name: Trilogy Federal
+  slug: TrilogyFederal
+- name: True Environmental
+  slug: true-environmental
+  domain: true-environmental.com
+- name: True Zero Technologies
+  slug: truezerotech
+- name: TrueTandem
+  slug: truetandem
+- name: TTEC Digital
+  slug: ttecdigital
+- name: Tusker
+  slug: tusker
+- name: TXO
+  slug: tx-inc.com
+  domain: tx-inc.com
+- name: UltraViolet Cyber
+  slug: uvcyber
+- name: Until
+  slug: until
+- name: Upscale
+  slug: upscale-ai
+  domain: upscaleai.com
+- name: US Mobile
+  slug: USMobile
+  domain: usmobile.com
+- name: Vail Systems
+  slug: vailsys
+- name: Valore Partners
+  slug: valorepartners
+- name: Veeva Systems
+  slug: veeva
+  domain: veeva.com
+- name: VEIC
+  slug: veic
+  domain: veic.org
+- name: Venus Aerospace
+  slug: venusaero
+  domain: venusaero.com
+- name: Veo
+  slug: veo
+- name: Verkor
+  slug: verkor
+  domain: verkor.com
+- name: Versana
+  slug: Versana
+- name: Vestiaire Collective
+  slug: vestiairecollective
+  domain: vestiairecollective.com
+- name: VeSync
+  slug: vesync
+- name: Viseven
+  slug: viseven
+- name: VISO TRUST
+  slug: visotrust
+- name: Waabi
+  slug: waabi
+  domain: waabi.ai
+- name: Warner Music Group
+  slug: wmg
+  domain: wmg.com
+- name: WatchGuard
+  slug: watchguard
+  domain: watchguard.com
+- name: Weekday
+  slug: weekdayworks
+  domain: weekday.works
+- name: Wellfit Technologies
+  slug: wellfit
+- name: Welo Global
+  slug: weloglobal
+  domain: weloglobal.com
+- name: Windfall
+  slug: windfalldata
+  domain: windfall.com
+- name: Wingtra
+  slug: wingtra-2
+- name: WisdomTree UK
+  slug: wisdomtree-2
+- name: Worldscape Technology
+  slug: worldscape-technology
+- name: Woven by Toyota
+  slug: woven-by-toyota
+  domain: woven.toyota
+- name: Xcimer Energy
+  slug: xcimer
+- name: Xsolla
+  slug: xsolla
+  domain: xsolla.com
+- name: Yassir
+  slug: Yassir
+- name: Zadara
+  slug: Zadara
+  domain: zadara.com
+- name: Zeeco
+  slug: zeeco
+  domain: zeeco.com
+- name: Zeller
+  slug: Zeller
+- name: Zensurance
+  slug: zensurance
+- name: Zeta
+  slug: zeta
+  domain: zeta.tech
+- name: Zilliz
+  slug: zilliz
+- name: Zimperium
+  slug: zimperium
+  domain: zimperium.com
+- name: Zoox
+  slug: zoox
+  domain: zoox.com
+- name: Zopa
+  slug: zopa
+  domain: zopa.com
+- name: Zurich Instruments
+  slug: zurichinstruments

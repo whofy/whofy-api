@@ -1,3 +1,6 @@
+# Some of these companies come from: Employer registry by the career-ops contributors,
+# CC BY 4.0, https://github.com/career-ops-hq/career-ops (names shortened, only companies
+# with recent tech jobs kept).
 - name: OpenAI
   slug: openai
   domain: openai.com
@@ -181,3 +184,3157 @@
 - name: Axiom
   slug: axiom
   domain: axiom.co
+- name: 0G Labs
+  slug: 0g
+  domain: 0g.ai
+- name: 1mind
+  slug: 1mind
+  domain: 1mind.com
+- name: 1X
+  slug: 1x
+  domain: 1x.tech
+- name: 3E
+  slug: 3e
+  domain: 3eco.com
+- name: 42dot
+  slug: 42dot
+  domain: 42dot.ai
+- name: Aaru
+  slug: aaru
+  domain: aaru.com
+- name: Abnormal
+  slug: Abnormal.ai
+  domain: abnormal.ai
+- name: Abound
+  slug: abound
+  domain: getabound.com
+- name: Abridge
+  slug: Abridge
+  domain: abridge.com
+- name: Abusix
+  slug: abusix
+  domain: abusix.com
+- name: Academia.edu
+  slug: academia
+  domain: academia.edu
+- name: Aceve
+  slug: aceve
+  domain: aceve.com
+- name: Achira
+  slug: achira
+  domain: achira.ai
+- name: Act Security
+  slug: act-security
+  domain: act.security
+- name: Adaption
+  slug: adaption
+  domain: adaptionlabs.ai
+- name: Adaptive
+  slug: adaptive
+  domain: adaptive.build
+- name: Adaptyv Bio
+  slug: adaptyv
+  domain: adaptyvbio.com
+- name: Addi
+  slug: addi
+  domain: addi.com
+- name: adjoe
+  slug: adjoe
+- name: Adonis
+  slug: adonis
+  domain: adonis.io
+- name: Advanced Systems Group
+  slug: advanced-systems-group
+  domain: asgllc.com
+- name: AeroVect
+  slug: AeroVect
+  domain: aerovect.com
+- name: Affiniti
+  slug: affiniti
+- name: Affinity
+  slug: affinity.co
+  domain: affinity.co
+- name: AfterQuery
+  slug: AfterQuery
+  domain: afterquery.com
+- name: Agentio
+  slug: agentio
+  domain: agentio.com
+- name: Agentis Capital Advisors
+  slug: Agentis-Capital-Advisors
+  domain: agentiscapital.com
+- name: AIA Contract Documents
+  slug: acd
+- name: AIM Intelligent Machines
+  slug: aim
+- name: Air Space Intelligence
+  slug: airspace-intelligence.com
+  domain: airspace-intelligence.com
+- name: Airtasker
+  slug: airtasker
+  domain: airtasker.com
+- name: Airwallex
+  slug: airwallex
+  domain: airwallex.com
+- name: AKASA
+  slug: akasa
+  domain: akasa.com
+- name: Akur8
+  slug: akur8
+  domain: akur8.com
+- name: Alan
+  slug: alan
+  domain: alan.com
+- name: algo1
+  slug: algo1
+  domain: algo1.ai
+- name: Allica Bank
+  slug: allica-bank
+  domain: allica.bank
+- name: Allocate
+  slug: allocate
+  domain: allocate.co
+- name: Allwyn
+  slug: allwyn-corp
+  domain: allwyncorp.com
+- name: Almedia
+  slug: almedia
+  domain: almedia.co
+- name: Almetra
+  slug: almetra
+  domain: almetra.ai
+- name: Alohi SA
+  slug: alohi
+  domain: alohi.com
+- name: Alpaca Health
+  slug: alpacahealth
+  domain: alpacahealth.io
+- name: Alpha Life Sciences
+  slug: alphalifesci
+  domain: alphalifesci.com
+- name: ALSO
+  slug: Ridealso
+  domain: ridealso.com
+- name: Alta Ares
+  slug: alta-ares
+  domain: altaares.com
+- name: Alva Energy
+  slug: alva-energy
+  domain: alvaenergy.io
+- name: Ambience Healthcare
+  slug: ambiencehealthcare
+  domain: ambiencehealthcare.com
+- name: Ambient.ai
+  slug: ambient.ai
+  domain: ambient.ai
+- name: AMBOSS
+  slug: amboss
+  domain: amboss.com
+- name: Ambrook
+  slug: ambrook
+  domain: ambrook.com
+- name: Amplify
+  slug: amplify
+  domain: amplify.com
+- name: Andercore
+  slug: andercore
+  domain: andercore.com
+- name: Angi
+  slug: angi
+  domain: angi.com
+- name: Anomaly
+  slug: findanomaly
+- name: Anrok
+  slug: anrok
+  domain: anrok.com
+- name: Antares
+  slug: Antares
+  domain: antaresindustries.com
+- name: Anyone AI
+  slug: anyone-ai
+  domain: anyoneai.com
+- name: AnyVan
+  slug: anyvan
+  domain: anyvan.com
+- name: Apex
+  slug: apex-technology-inc
+  domain: apexspace.com
+- name: Apify Technologies s.r.o.
+  slug: apify
+  domain: apify.com
+- name: Aplazo
+  slug: aplazo
+  domain: aplazo.mx
+- name: Apollo GraphQL
+  slug: apollo-graphql
+  domain: apollographql.com
+- name: Applied Intuition
+  slug: applied
+  domain: appliedintuition.com
+- name: Aptible
+  slug: aptible
+  domain: aptible.com
+- name: Arca
+  slug: arca
+  domain: arcawealth.com
+- name: Archy
+  slug: Archy
+  domain: archy.com
+- name: ArcLight Consulting
+  slug: arclight-consulting
+  domain: arclightconsulting.com
+- name: Arena
+  slug: arena
+  domain: arena.ai
+- name: Arizent
+  slug: arizent
+  domain: arizent.com
+- name: Armadin
+  slug: armadin
+  domain: armadin.com
+- name: ARQ
+  slug: ARQ
+  domain: arqfinance.com
+- name: Arrive
+  slug: arrive
+  domain: arrive.com
+- name: Artemis
+  slug: artemis
+  domain: goartemis.ai
+- name: Arthur Robotics
+  slug: arthur
+- name: Artificial Intelligence Underwriting Company
+  slug: aiuc
+  domain: aiuc.com
+- name: Ashby
+  slug: ashby
+- name: Assured
+  slug: assured
+  domain: assured.com
+- name: Astera Institute
+  slug: astera
+  domain: astera.org
+- name: Astra
+  slug: astra
+  domain: astra.finance
+- name: Astro Mechanica
+  slug: Astro-Mechanica
+  domain: astromecha.co
+- name: Asymmetric Research
+  slug: asymmetric.re
+  domain: asymmetric.re
+- name: Atalanta
+  slug: atalanta
+  domain: atalanta.tech
+- name: Atlys
+  slug: atlys
+  domain: atlys.com
+- name: Atomic Fi
+  slug: atomic-financial
+  domain: atomic.financial
+- name: Augment
+  slug: go-augment
+- name: August Health
+  slug: august-health
+- name: Augustus
+  slug: augustus
+  domain: augustus.com
+- name: Auror
+  slug: auror
+  domain: auror.co
+- name: Aurora
+  slug: aurora-operations-inc
+  domain: aurora.tech
+- name: Ava Labs
+  slug: ava-labs
+  domain: avalabs.org
+- name: Avalanche
+  slug: avalanchefusion
+  domain: avalanchefusion.com
+- name: Avartha
+  slug: avartha
+  domain: avartha.ai
+- name: Axelera AI
+  slug: axelera
+  domain: axelera.ai
+- name: Axion
+  slug: axion
+  domain: axion.com
+- name: Axle Energy
+  slug: axle-careers
+  domain: axle.energy
+- name: B2Spin
+  slug: b2spin
+  domain: b2spin.com
+- name: Baba
+  slug: baba
+  domain: baba.com
+- name: Babbel
+  slug: babbel
+  domain: babbel.com
+- name: Back Market
+  slug: backmarket
+  domain: backmarket.com
+- name: Bankjoy
+  slug: bankjoy
+  domain: bankjoy.com
+- name: Base Operations
+  slug: base-operations
+  domain: baseoperations.com
+- name: Base Power Company
+  slug: base-power
+  domain: basepowercompany.com
+- name: Bayesian Health
+  slug: bayesianhealth
+  domain: bayesianhealth.com
+- name: Beacon AI
+  slug: beaconai
+  domain: beaconai.co
+- name: Beacon Holdings
+  slug: beaconholdings
+  domain: beaconholdings.com
+- name: Beamery
+  slug: beamery
+  domain: beamery.com
+- name: Bedrock Robotics
+  slug: bedrock-robotics
+  domain: bedrockrobotics.com
+- name: Benevity
+  slug: benevity
+  domain: benevity.com
+- name: BeReal
+  slug: bereal
+- name: Bestow
+  slug: bestow
+  domain: bestow.com
+- name: BetterUp
+  slug: betterup
+  domain: betterup.com
+- name: Beyond Sports
+  slug: wearebeyondsports
+  domain: beyondsports.nl
+- name: Binance.US
+  slug: binance.us
+  domain: binance.us
+- name: Bitvavo
+  slug: bitvavo
+  domain: bitvavo.com
+- name: Black Forest Labs
+  slug: black-forest-labs
+  domain: bfl.ai
+- name: Bland
+  slug: bland
+  domain: bland.com
+- name: Blank Metal
+  slug: blank-metal
+  domain: blankmetal.ai
+- name: Blee
+  slug: blee
+- name: Bliro
+  slug: bliro
+  domain: bliro.io
+- name: Blitzy
+  slug: blitzy
+  domain: blitzy.com
+- name: Block Labs
+  slug: block-labs
+  domain: blocklabs.io
+- name: BlockTech
+  slug: blocktech
+- name: Blossom Health
+  slug: Blossom-Health
+  domain: joinblossomhealth.com
+- name: BLP Digital
+  slug: blp-digital
+  domain: blp-digital.com
+- name: Bolna AI
+  slug: bolna
+  domain: bolna.ai
+- name: Boltz
+  slug: boltz
+- name: Boostly
+  slug: boostly
+  domain: boostly.com
+- name: Bounce
+  slug: Bounce
+  domain: bounce.com
+- name: BoWatt
+  slug: bowatt
+- name: Braintrust
+  slug: Braintrust
+  domain: braintrust.dev
+- name: Brandlight
+  slug: brandlight
+  domain: brandlight.ai
+- name: Breadcrumb
+  slug: breadcrumb
+  domain: breadcrumb.co
+- name: Breaker Industries
+  slug: breaker
+  domain: breakerindustries.com
+- name: Bree
+  slug: bree
+  domain: trybree.com
+- name: Bretton
+  slug: brettonai
+  domain: bretton.com
+- name: brightwheel
+  slug: brightwheel
+  domain: mybrightwheel.com
+- name: Brigit
+  slug: brigit
+  domain: hellobrigit.com
+- name: BRINC
+  slug: brinc
+  domain: brincdrones.com
+- name: Bruno Software
+  slug: bruno
+- name: Buildforce
+  slug: buildforce
+  domain: buildforce.com
+- name: Bureau
+  slug: bureau
+  domain: bureau.id
+- name: BusPatrol
+  slug: buspatrol
+  domain: buspatrol.com
+- name: ButterflyMX
+  slug: butterflymx
+  domain: butterflymx.com
+- name: Bynder
+  slug: bynder
+  domain: bynder.com
+- name: Callosum
+  slug: callosum
+  domain: callosum.com
+- name: Cambly
+  slug: Cambly
+  domain: cambly.com
+- name: Campfire
+  slug: campfire
+  domain: campfire.ai
+- name: Camunda
+  slug: camunda
+  domain: camunda.com
+- name: Canals
+  slug: canals
+  domain: canals.ai
+- name: Cantina Labs
+  slug: cantina
+  domain: cantina.com
+- name: Canvas Medical
+  slug: canvas-medical
+  domain: canvasmedical.com
+- name: Cape
+  slug: Cape
+  domain: cape.co
+- name: CARIAN
+  slug: carian
+- name: Carwow
+  slug: Carwow
+  domain: carwow.co.uk
+- name: Centerfield
+  slug: centerfield
+  domain: centerfield.com
+- name: Cerebras
+  slug: cerebras
+  domain: cerebras.ai
+- name: CertifyOS
+  slug: certifyos
+  domain: certifyos.com
+- name: Chai Discovery
+  slug: chaidiscovery
+  domain: chaidiscovery.com
+- name: Chainalysis
+  slug: chainalysis-careers
+- name: Charge Robotics
+  slug: charge-robotics
+  domain: chargerobotics.com
+- name: Charta Health
+  slug: chartahealth
+  domain: chartahealth.com
+- name: Chartis
+  slug: chartis
+- name: Chatbase
+  slug: chatbase
+  domain: chatbase.co
+- name: Checkatrade
+  slug: checkatrade
+  domain: checkatrade.com
+- name: Checkly
+  slug: checkly
+  domain: checklyhq.com
+- name: Checkout.com
+  slug: checkout.com
+  domain: checkout.com
+- name: Cheiron
+  slug: Cheiron
+  domain: cheiron.bio
+- name: Cint
+  slug: cint
+- name: Circle Games
+  slug: circlegames
+- name: Circular Economy Systems
+  slug: circulareconomysystems
+  domain: cesystems.com
+- name: CivilGrid
+  slug: civilgrid
+  domain: civilgrid.com
+- name: Clarity
+  slug: claritymovescapital
+- name: ClarityPay
+  slug: claritypay
+  domain: claritypay.com
+- name: Clasp
+  slug: clasp-group
+  domain: clasp.com
+- name: ClassDojo
+  slug: ClassDojo
+  domain: classdojo.com
+- name: ClassPass
+  slug: classpass
+- name: Clay Labs
+  slug: claylabs
+  domain: clay.com
+- name: ClearBank
+  slug: clearbank
+  domain: clear.bank
+- name: Clera
+  slug: clera
+  domain: getclera.com
+- name: Clerk
+  slug: clerk
+  domain: clerk.com
+- name: ClickHouse
+  slug: clickhouse
+  domain: clickhouse.com
+- name: Climb AI
+  slug: climb-ai
+  domain: climb.ai
+- name: Cloaked
+  slug: cloaked
+  domain: cloaked.com
+- name: Cloudscaler
+  slug: cloudscaler
+  domain: cloudscaler.com
+- name: CloudZero
+  slug: CloudZero
+  domain: cloudzero.com
+- name: Clubhouse
+  slug: clubhouse
+  domain: clubhouse.com
+- name: Coalesce
+  slug: coalesce
+  domain: coalesce.io
+- name: Code Metal
+  slug: code-metal
+  domain: codemetal.ai
+- name: Coder
+  slug: Coder
+  domain: coder.com
+- name: CodeRabbit
+  slug: coderabbit
+  domain: coderabbit.ai
+- name: Codes Health
+  slug: codes-health
+  domain: codeshealth.com
+- name: Codesphere
+  slug: codesphere
+  domain: codesphere.com
+- name: Codeway
+  slug: codeway
+  domain: codeway.co
+- name: Cogent Security
+  slug: cogent-security
+  domain: cogent.security
+- name: Cognition
+  slug: cognition
+  domain: cognition.ai
+- name: Collaborative Robotics
+  slug: cobot
+  domain: co.bot
+- name: Collective
+  slug: collective
+  domain: collective.com
+- name: Comand AI
+  slug: comand-ai
+  domain: comand.ai
+- name: Commure
+  slug: commure
+  domain: commure.com
+- name: Como
+  slug: como
+- name: CompanyCam
+  slug: companycam
+- name: Composio
+  slug: composio
+  domain: composio.dev
+- name: Común
+  slug: comun
+- name: Conduct
+  slug: conduct
+  domain: conduct.ai
+- name: ConductorAI
+  slug: conductorai
+  domain: conductorai.co
+- name: Condukt
+  slug: condukt
+- name: Conetic Group
+  slug: conetic-group
+  domain: coneticgroup.com
+- name: Confido
+  slug: confido
+  domain: confidotech.com
+- name: Constructor
+  slug: constructor
+  domain: constructor.io
+- name: Contoro
+  slug: contoro
+  domain: contoro.com
+- name: Conveo
+  slug: conveo
+  domain: conveo.ai
+- name: Convex
+  slug: convex-dev
+  domain: convex.dev
+- name: Cooper AI
+  slug: cooper-ai
+  domain: askcooper.ai
+- name: Cooper Moss Rutland
+  slug: cmr.london
+  domain: cmr.london
+- name: CorePlan
+  slug: CorePlan
+  domain: coreplan.io
+- name: Corti
+  slug: corti
+  domain: corti.ai
+- name: Cosuno
+  slug: cosuno
+  domain: cosuno.com
+- name: Cowboy Space
+  slug: cowboyspace
+  domain: cowboyspace.com
+- name: Cracken
+  slug: crackenagi
+  domain: cracken.ai
+- name: Cradle
+  slug: cradlebio
+  domain: cradle.bio
+- name: CreatorIQ
+  slug: creatoriq
+  domain: creatoriq.com
+- name: Credo AI
+  slug: credo.ai
+  domain: credo.ai
+- name: Crossjoin Solutions
+  slug: crossjoin-solutions
+  domain: crossjoin.com
+- name: Crux
+  slug: cruxclimate
+  domain: crux.com
+- name: Crux AI
+  slug: crux
+- name: Cube
+  slug: CUBE
+  domain: cube.global
+- name: CuspAI
+  slug: cuspai
+  domain: cusp.ai
+- name: CyberCare
+  slug: cybercare
+- name: Cyberhaven
+  slug: cyberhaven
+  domain: cyberhaven.com
+- name: Cyvl
+  slug: cyvl
+  domain: cyvl.com
+- name: d-Matrix
+  slug: d-Matrix
+  domain: d-matrix.ai
+- name: Darwin
+  slug: darwin
+  domain: darwin.so
+- name: Databook
+  slug: databook
+  domain: databook.com
+- name: DataSnipper
+  slug: datasnipper
+  domain: datasnipper.com
+- name: Datatonic
+  slug: datatonic
+  domain: datatonic.com
+- name: DatologyAI
+  slug: DatologyAI
+  domain: datologyai.com
+- name: Dave
+  slug: dave
+  domain: dave.com
+- name: David AI
+  slug: david-ai
+  domain: withdavid.ai
+- name: DDN
+  slug: ddn
+  domain: ddn.com
+- name: Decagon
+  slug: decagon
+  domain: decagon.ai
+- name: DeepJudge
+  slug: deepjudge
+  domain: deepjudge.ai
+- name: DeepL
+  slug: DeepL
+- name: Defense Unicorns
+  slug: defenseunicorns
+- name: Delinea
+  slug: delinea
+  domain: delinea.com
+- name: Demandbase
+  slug: demandbase
+  domain: demandbase.com
+- name: Designworks Talent
+  slug: designworkstalent
+  domain: designworkstalent.com
+- name: DevSavant
+  slug: devsavant
+  domain: devsavant.com
+- name: Dexmate
+  slug: dexmate
+  domain: dexmate.com
+- name: Dext
+  slug: dext-careers
+- name: Dialogue AI
+  slug: dialogueai
+  domain: dialogueai.com
+- name: Distyl AI
+  slug: Distyl
+  domain: distyl.ai
+- name: Ditto
+  slug: ditto
+  domain: ditto.com
+- name: Docebo
+  slug: docebo
+  domain: docebo.com
+- name: Docker
+  slug: docker
+  domain: docker.com
+- name: Docplanner
+  slug: docplanner
+- name: Doctolib
+  slug: doctolib
+  domain: doctolib.com
+- name: Doctronic
+  slug: doctronic
+  domain: doctronic.ai
+- name: Drata
+  slug: drata
+  domain: drata.com
+- name: DualEntry
+  slug: dualentry
+  domain: dualentry.com
+- name: DubClub
+  slug: DubClub
+  domain: dubclub.win
+- name: DuckDuckGo
+  slug: duck-duck-go
+- name: Dust
+  slug: dust
+  domain: dust.tt
+- name: Dyna Robotics
+  slug: dyna-robotics
+  domain: dyna.co
+- name: E Source
+  slug: e-source
+  domain: esource.com
+- name: E2B
+  slug: e2b
+  domain: e2b.dev
+- name: Ecosia
+  slug: ecosia.org
+- name: Edwin
+  slug: edwin
+- name: EH Energy
+  slug: eh-energy
+- name: Eight Sleep
+  slug: eightsleep
+  domain: eightsleep.com
+- name: Eka Robotics
+  slug: ekarobotics
+  domain: ekarobotics.com
+- name: Eleve Talent
+  slug: eleve-talent
+  domain: elevetalent.com
+- name: Ellipsis Health
+  slug: ellipsis-health
+  domain: ellipsishealth.com
+- name: Elveo
+  slug: elveo
+- name: Ema
+  slug: ema
+  domain: ema.co
+- name: Embedding VC
+  slug: embedding-vc
+  domain: embedding.vc
+- name: Emerald AI
+  slug: emerald-ai
+  domain: emeraldai.co
+- name: Empathy
+  slug: empathy
+- name: Empirical
+  slug: empirical
+  domain: goempirical.com
+- name: Empirical Security
+  slug: empirical-security
+  domain: empiricalsecurity.com
+- name: Enclosure.inc
+  slug: enclosure
+  domain: enclosure.inc
+- name: Encord
+  slug: encord
+  domain: encord.com
+- name: Eneba
+  slug: eneba
+- name: EngFlow
+  slug: engflow
+  domain: engflow.com
+- name: Enpal
+  slug: enpal
+  domain: enpal.com
+- name: Epia Neuro
+  slug: epianeuro
+  domain: epianeuro.com
+- name: Epidemic Sound
+  slug: epidemic-sound
+  domain: epidemicsound.com
+- name: Escape
+  slug: escape
+  domain: escape.tech
+- name: Etched
+  slug: etched
+  domain: etched.com
+- name: Everfield
+  slug: everfield
+  domain: everfield.com
+- name: Exa
+  slug: exa
+  domain: exa.ai
+- name: Eye Security
+  slug: eye-security
+  domain: eye.security
+- name: F2
+  slug: f2-ai
+  domain: f2.ai
+- name: Factor Eleven
+  slug: factor-eleven
+  domain: factor-eleven.com
+- name: Factory
+  slug: factory
+  domain: factory.ai
+- name: Faculty
+  slug: faculty
+  domain: faculty.ai
+- name: Fairground
+  slug: fairground
+- name: fal
+  slug: fal-ai
+  domain: fal.ai
+- name: Familiar Machines & Magic
+  slug: FamiliarMachines
+  domain: familiarmachines.com
+- name: Fanvue
+  slug: fanvue.com
+  domain: fanvue.com
+- name: Feathery
+  slug: feathery
+  domain: feathery.io
+- name: Fellow
+  slug: fellowai
+  domain: fellow.ai
+- name: Fidamy
+  slug: fidamy
+  domain: fidamy.com
+- name: Fieldguide
+  slug: fieldguide
+  domain: fieldguide.com
+- name: Filigran
+  slug: filigran
+  domain: filigran.io
+- name: FinAgra
+  slug: finagra
+- name: Finout
+  slug: finout
+  domain: finout.io
+- name: Fireworks AI
+  slug: fireworks
+  domain: fireworks.ai
+- name: First Resonance
+  slug: first-resonance
+  domain: firstresonance.io
+- name: Firstwork
+  slug: firstwork
+  domain: firstwork.com
+- name: Flagler Health
+  slug: flaglerhealth
+  domain: flaglerhealth.io
+- name: Flagstone
+  slug: flagstone
+  domain: flagstoneim.com
+- name: Fleek
+  slug: fleek
+  domain: joinfleek.com
+- name: FleetWorks
+  slug: FleetWorks
+  domain: fleetworks.ai
+- name: Flex
+  slug: flex
+- name: Flink Robotics
+  slug: flink
+  domain: flink.so
+- name: Flipturn
+  slug: flipturn
+  domain: getflipturn.com
+- name: Flock
+  slug: Flock
+  domain: flockcover.com
+- name: FloSports
+  slug: flosports
+  domain: flosports.tv
+- name: Flow Engineering
+  slug: flowengineering
+  domain: flowengineering.com
+- name: Fluidstack
+  slug: fluidstack
+  domain: fluidstack.io
+- name: Focus
+  slug: focus
+  domain: focusconsulting.io
+- name: Focused Energy
+  slug: focused
+  domain: focused-energy.co
+- name: fomo
+  slug: fomo-labs
+  domain: fomo.family
+- name: Form Energy
+  slug: formenergy
+- name: Formulary Financial
+  slug: formulary
+- name: Foundation Health
+  slug: foundationhealthcareers
+  domain: foundationhealth.com
+- name: Founders Factory
+  slug: founders-factory
+  domain: foundersfactory.com
+- name: Fourth Power
+  slug: fourth-power
+  domain: gofourth.com
+- name: Foxelli Group
+  slug: foxelligroup
+  domain: foxelligroup.com
+- name: Frec Markets
+  slug: frec
+- name: FreeWill
+  slug: freewill
+- name: Front
+  slug: frontcareers
+  domain: front.com
+- name: FTMO
+  slug: ftmo
+- name: Fullstory
+  slug: fullstory
+  domain: fullstory.com
+- name: Fundamental
+  slug: fundamental
+  domain: fundamental.tech
+- name: Future Works
+  slug: futureworks
+  domain: future.works
+- name: G2
+  slug: G2
+  domain: g2.com
+- name: G2i
+  slug: g2i
+  domain: g2i.ai
+- name: Gainsight
+  slug: gainsight
+  domain: gainsight.com
+- name: GameChanger
+  slug: gamechanger
+  domain: gc.com
+- name: GC AI
+  slug: gc-ai
+  domain: gc.ai
+- name: Gecko Robotics
+  slug: gecko-robotics
+  domain: geckorobotics.com
+- name: GEM Technologies
+  slug: gem-technologies
+  domain: gemtechnologiesinc.com
+- name: Gen Digital
+  slug: gen-digital
+  domain: gendigital.com
+- name: General Medicine
+  slug: general-medicine
+  domain: generalmedicine.co
+- name: Generalist
+  slug: generalist
+  domain: generalistai.com
+- name: Genesis AI
+  slug: genesis
+  domain: genesis.ai
+- name: Geode Capital Management
+  slug: geode-capital
+- name: GetYourGuide
+  slug: getyourguide
+- name: Gigaton
+  slug: gigaton
+  domain: gigaton.co
+- name: Gigi
+  slug: gigi
+- name: Gismart
+  slug: gismart
+  domain: gismart.com
+- name: Givebutter
+  slug: givebutter
+  domain: givebutter.com
+- name: Glia
+  slug: glia
+  domain: glia.com
+- name: Glomopay
+  slug: glomo
+  domain: glomopay.com
+- name: Go Nimbly
+  slug: go-nimbly
+  domain: gonimbly.com
+- name: Goaly
+  slug: goaly
+- name: GoodData
+  slug: gooddata
+  domain: gooddata.ai
+- name: Goodlord
+  slug: goodlord
+  domain: goodlord.com
+- name: Gorgias
+  slug: gorgias
+  domain: gorgias.com
+- name: GR8_TECH
+  slug: GR8-TECH
+  domain: gr8.tech
+- name: Gradera
+  slug: gradera
+- name: Granica
+  slug: granica
+  domain: granica.ai
+- name: Granted Health
+  slug: granted
+  domain: grantedhealth.com
+- name: Gravie
+  slug: gravie
+  domain: gravie.com
+- name: Gravity
+  slug: gravity
+- name: GrayMatter Robotics
+  slug: graymatter-robotics
+  domain: graymatter-robotics.com
+- name: Great Sky
+  slug: greatsky
+- name: GridUnity
+  slug: gridunity
+  domain: gridunity.com
+- name: Gridwise
+  slug: gridwise
+  domain: gridwise.io
+- name: Griffin Bank
+  slug: griffin
+  domain: griffin.com
+- name: Ground News
+  slug: groundnews
+  domain: ground.news
+- name: GROW
+  slug: grow-inc
+- name: Grow Therapy
+  slug: grow-therapy
+  domain: growtherapy.com
+- name: GT
+  slug: gt-hq
+- name: H Company
+  slug: hcompany
+  domain: hcompany.ai
+- name: H2 Analytics
+  slug: h2analytics
+  domain: h2analytics.ca
+- name: HackerOne
+  slug: hackerone
+  domain: hackerone.com
+- name: Hadrian Automation
+  slug: hadrian-automation
+  domain: hadrian.co
+- name: Halluminate
+  slug: halluminate
+  domain: halluminate.ai
+- name: Halter
+  slug: halter
+  domain: halterhq.com
+- name: Hamsa
+  slug: hamsa
+  domain: hamsa.com
+- name: Handshake
+  slug: handshake
+  domain: joinhandshake.com
+- name: HappyRobot
+  slug: happyrobot.ai
+  domain: happyrobot.ai
+- name: Harmattan AI
+  slug: harmattan-ai
+  domain: harmattan.ai
+- name: Harmonic
+  slug: Harmonic
+  domain: harmonic.fun
+- name: Harmonic Security
+  slug: harmonic-security-inc
+  domain: harmonic.security
+- name: Harmony
+  slug: harmony
+  domain: harmony.io
+- name: Harper
+  slug: harperinsure
+  domain: harperinsure.com
+- name: Hashgraph
+  slug: hashgraph
+  domain: hashgraph.com
+- name: Hauler Hero
+  slug: hauler-hero
+  domain: haulerhero.com
+- name: Headway
+  slug: headway
+  domain: headway.co
+- name: Hedge Specialty
+  slug: hedge
+  domain: hedgespecialty.com
+- name: Helion
+  slug: helion
+  domain: helionenergy.com
+- name: Hera
+  slug: hellohera
+  domain: hellohera.com
+- name: Hex
+  slug: hex
+  domain: hex.tech
+- name: Hexa
+  slug: hexa
+  domain: hexa.com
+- name: Higgsfield
+  slug: higgsfieldai
+  domain: higgsfield.ai
+- name: Highlight
+  slug: highlightai
+  domain: highlightai.com
+- name: HighlightTA
+  slug: highlightta
+  domain: highlightta.com
+- name: Hike Medical
+  slug: hike-medical
+  domain: hikemedical.com
+- name: Hims & Hers
+  slug: hims-and-hers
+  domain: hims.com
+- name: Hire Hangar
+  slug: hirehangar
+  domain: hirehangar.com
+- name: HiringCafe
+  slug: hiring-cafe
+  domain: hiring.cafe
+- name: HIVE
+  slug: hive-autonomy
+  domain: hiveautonomy.no
+- name: Hiverge
+  slug: hiverge
+  domain: hiverge.ai
+- name: Holidu
+  slug: Holidu
+  domain: holidu.com
+- name: Homera Health
+  slug: homera-health
+  domain: homerahealth.com
+- name: HoneyBook
+  slug: honeybook
+  domain: honeybook.com
+- name: Hook Music
+  slug: hookmusic
+- name: Hopper
+  slug: hopper
+  domain: hopper.com
+- name: Horizon3.ai
+  slug: horizon3ai
+  domain: horizon3.ai
+- name: Hostinger
+  slug: hostinger
+  domain: hostinger.com
+- name: Hoxhunt
+  slug: hoxhunt
+- name: HoYoverse
+  slug: hoyoverse
+  domain: hoyoverse.com
+- name: HRS
+  slug: HRS
+  domain: hrs.com
+- name: HUD
+  slug: hud
+  domain: hud.so
+- name: Hudu
+  slug: hudu
+  domain: hudu.com
+- name: Humaans
+  slug: humaans
+  domain: humaans.io
+- name: HUMAN
+  slug: HUMAN
+- name: Humanoid
+  slug: humanoid
+  domain: thehumanoid.ai
+- name: Hyperbolic
+  slug: hyperbolic
+  domain: hyperbolic.ai
+- name: Hypercubic
+  slug: hypercubic
+  domain: hypercubic.ai
+- name: hyperexponential
+  slug: hyperexponential
+  domain: hyperexponential.com
+- name: Iambic Therapeutics
+  slug: iambic-therapeutics
+  domain: iambic.ai
+- name: Ibotta
+  slug: ibotta
+  domain: ibotta.com
+- name: ICEYE
+  slug: iceye
+  domain: iceye.com
+- name: ICEYE US
+  slug: iceye-us-jobs
+  domain: iceye.us
+- name: IGAMINGHUNT
+  slug: igaminghunt
+  domain: igaminghunt.com
+- name: Illumio
+  slug: illumio
+  domain: illumio.com
+- name: Imprint
+  slug: imprint
+  domain: imprint.co
+- name: Inbolt
+  slug: inbolt.com
+- name: incident.io
+  slug: incident
+  domain: incident.io
+- name: Inductive Automation
+  slug: inductive-automation-llc
+  domain: inductiveautomation.com
+- name: Inferact
+  slug: Inferact
+  domain: inferact.ai
+- name: Inferra
+  slug: inferra
+- name: Infinitus
+  slug: infinitus
+  domain: infinitus.ai
+- name: Infiterra
+  slug: infiterra
+  domain: infiterra.com
+- name: Inflection.io
+  slug: inflectionio
+  domain: inflection.io
+- name: InfluxData
+  slug: influxdata
+  domain: influxdata.com
+- name: Inngest
+  slug: inngest
+  domain: inngest.com
+- name: Inovalon
+  slug: inovalon
+- name: Inscribe
+  slug: InscribeAI
+  domain: inscribe.ai
+- name: insitro
+  slug: insitro
+  domain: insitro.com
+- name: Instructure
+  slug: instructure
+  domain: instructure.com
+- name: Intellistack
+  slug: Intellistack
+  domain: intellistack.com
+- name: interface.ai
+  slug: interface-ai
+  domain: interface.ai
+- name: IntusCare
+  slug: intus
+  domain: intuscare.com
+- name: Inworld AI
+  slug: inworld-ai
+  domain: inworld.ai
+- name: iRESTORE
+  slug: irestore
+- name: IRIS Software Group
+  slug: irissoftwaregroup
+  domain: iris.co.uk
+- name: Ironclad
+  slug: ironcladhq
+  domain: ironcladapp.com
+- name: Ivo
+  slug: ivo-inc
+  domain: ivo.ai
+- name: iwoca
+  slug: iwoca.co.uk
+  domain: iwoca.co.uk
+- name: Jane
+  slug: jane
+  domain: jane.app
+- name: January
+  slug: january
+  domain: january.com
+- name: Jellyfish
+  slug: Jellyfish
+  domain: jellyfish.co
+- name: Jellyfish
+  slug: jellyfishcareers
+  domain: jellyfish.com
+- name: Jerry
+  slug: Jerry.ai
+  domain: jerry.ai
+- name: Jobber
+  slug: jobber
+  domain: getjobber.com
+- name: Joko
+  slug: joko
+- name: Jump
+  slug: jump-app
+  domain: jump.ai
+- name: Juniper Square
+  slug: junipersquare
+  domain: junipersquare.com
+- name: JustPlay
+  slug: justplay-gmbh
+  domain: justplayengine.com
+- name: k-ID
+  slug: k-ID
+  domain: k-id.com
+- name: Kaizen Labs
+  slug: kaizenlabs
+  domain: kaizenlabs.co
+- name: Kalshi
+  slug: kalshi
+  domain: kalshi.com
+- name: Kaluza
+  slug: kaluza
+  domain: kaluza.com
+- name: Kandou AI
+  slug: kandou-ai
+  domain: kandou.ai
+- name: KAYAK
+  slug: KAYAK
+  domain: kayak.com
+- name: Kertos
+  slug: kertos
+- name: KEV Group
+  slug: kev-group
+- name: Keyrock
+  slug: keyrock
+  domain: keyrock.com
+- name: Kin Insurance
+  slug: kin
+  domain: kin.com
+- name: Kingdom
+  slug: kingdom
+  domain: kingdomsuperculture.com
+- name: Kira
+  slug: kira
+- name: Kivo Health
+  slug: kivo-health
+  domain: kivohealth.com
+- name: Kleiner Perkins
+  slug: kleinerperkinsfellows
+  domain: kleinerperkins.com
+- name: Klue
+  slug: klue
+  domain: klue.com
+- name: Knoetic
+  slug: knoetic
+  domain: cpohq.com
+- name: Knowtex
+  slug: knowtex
+  domain: knowtex.ai
+- name: Knowunity
+  slug: knowunity
+  domain: knowunity.ai
+- name: Knox Systems
+  slug: knox-systems
+  domain: knoxsystems.com
+- name: Kombo
+  slug: Kombo
+  domain: kombo.dev
+- name: Kong
+  slug: kong
+  domain: konghq.com
+- name: Kovo
+  slug: kovo
+  domain: kovocredit.com
+- name: Kraken
+  slug: kraken.com
+  domain: kraken.com
+- name: Kraken Technologies
+  slug: krakentech
+  domain: kraken.tech
+- name: Krew
+  slug: krew
+  domain: withkrew.com
+- name: Kueski
+  slug: Kueski
+  domain: kueski.com
+- name: Kyra
+  slug: kyra
+  domain: kyra.com
+- name: Lambda
+  slug: lambda
+  domain: lambda.ai
+- name: LanceDB
+  slug: lancedb
+  domain: lancedb.com
+- name: Lapel
+  slug: lapel
+  domain: lapel.com
+- name: Latacora
+  slug: latacora
+  domain: latacora.com
+- name: LatamCent
+  slug: latamcent
+  domain: latamcent.com
+- name: Latitude
+  slug: latitude-global
+- name: Lavendo
+  slug: lavendo
+  domain: lavendo.io
+- name: Lawhive
+  slug: lawhive
+  domain: lawhive.co.uk
+- name: Lazer Technologies
+  slug: lazer
+  domain: lazertechnologies.com
+- name: Lean TECHniques
+  slug: leantechniques
+  domain: leantechniques.com
+- name: Legal 500
+  slug: legal-500
+  domain: legal500.com
+- name: Legora
+  slug: legora
+  domain: legora.com
+- name: LemFi
+  slug: lemfi
+  domain: lemfi.com
+- name: lemlist
+  slug: lemlist
+  domain: lemlist.com
+- name: Lemonade
+  slug: lemonade
+- name: Lemrock
+  slug: lemrock
+- name: LeoVegas Mobile Gaming Group
+  slug: leovegasgroup
+  domain: leovegasgroup.com
+- name: Level AI
+  slug: Level-AI
+  domain: thelevel.ai
+- name: Lexroom
+  slug: lexroom
+  domain: lexroom.ai
+- name: Light
+  slug: light-inc
+  domain: light.inc
+- name: Lightspeed
+  slug: lightspeed
+- name: Lightspeed Commerce
+  slug: lightspeedhq
+  domain: lightspeedhq.com
+- name: LILT
+  slug: lilt-corporate
+  domain: lilt.com
+- name: Linro
+  slug: linro
+  domain: linro.io
+- name: Lio
+  slug: lio
+  domain: lio.ai
+- name: Liquid AI
+  slug: liquid-ai
+  domain: liquid.ai
+- name: Litmus
+  slug: litmus
+  domain: litmus.io
+- name: LiveRamp
+  slug: liveramp-inc
+  domain: liveramp.com
+- name: Lovable
+  slug: lovable
+- name: loveholidays
+  slug: loveholidays
+  domain: loveholidays.com
+- name: Lucid Computing
+  slug: lucidcomputing
+  domain: lucidcomputing.ai
+- name: Lumilens
+  slug: lumilens
+  domain: lumilens.com
+- name: Lumin Digital
+  slug: lumin-digital
+  domain: lumindigital.com
+- name: Luminary
+  slug: Luminary
+  domain: withluminary.com
+- name: Lupa Pets
+  slug: lupapets
+- name: LVT
+  slug: liveview-technologies
+  domain: lvt.com
+- name: Lyceum
+  slug: lyceum
+  domain: lyceum.technology
+- name: Lyrebird Health
+  slug: lyrebird-health
+  domain: lyrebirdhealth.com
+- name: M-KOPA
+  slug: M-KOPA
+  domain: m-kopa.com
+- name: M13
+  slug: m13
+  domain: m13.co
+- name: MaintainX
+  slug: maintainx
+  domain: getmaintainx.com
+- name: Makai Labs
+  slug: makai-labs
+  domain: makailabs.ai
+- name: Maki
+  slug: maki
+  domain: makipeople.com
+- name: Mangomint
+  slug: mangomint
+  domain: mangomint.com
+- name: Manychat
+  slug: manychat
+  domain: manychat.com
+- name: Mapbox
+  slug: mapbox
+  domain: mapbox.com
+- name: Marqeta
+  slug: marqeta-inc
+  domain: marqeta.com
+- name: Mastra
+  slug: Mastra
+  domain: mastra.ai
+- name: matchmatch
+  slug: matchmatch
+  domain: matchmatch.io
+- name: Material Security
+  slug: materialsecurity
+  domain: material.security
+- name: Matia
+  slug: matia
+  domain: matia.io
+- name: MatX
+  slug: matx
+  domain: matx.com
+- name: Maven AGI
+  slug: maven-agi
+  domain: mavenagi.com
+- name: Mavria
+  slug: mavria
+- name: Maybern
+  slug: maybern
+  domain: maybern.com
+- name: Mecka
+  slug: mecka.ai
+  domain: mecka.ai
+- name: Mediatech
+  slug: mediatech
+  domain: mediatech.one
+- name: Mednet
+  slug: mednet
+  domain: themednet.org
+- name: MegazoneCloud
+  slug: megazone
+  domain: megazone.com
+- name: Mem0
+  slug: mem0
+  domain: mem0.ai
+- name: Mend.io
+  slug: mend-io
+  domain: mend.io
+- name: Menlo Research
+  slug: menlo
+  domain: menlo.ai
+- name: Meow
+  slug: meow
+  domain: meow.com
+- name: Meraki Labs
+  slug: Meraki-Labs
+  domain: merakilabs.com
+- name: Merciv
+  slug: merciv
+  domain: merciv.com
+- name: Mercor
+  slug: mercor
+  domain: mercor.com
+- name: Merge Money
+  slug: mergemoney
+- name: MeridianLink
+  slug: meridianlink
+  domain: meridianlink.com
+- name: Method Financial
+  slug: method
+  domain: methodfi.com
+- name: Method Security
+  slug: method.security
+  domain: method.security
+- name: microagi
+  slug: microagi
+  domain: microagi.ai
+- name: Middesk
+  slug: middesk
+  domain: middesk.com
+- name: Midnite
+  slug: midnite
+  domain: midnite.com
+- name: Midstream Health
+  slug: midstream
+  domain: midstream.health
+- name: Mimica
+  slug: mimica
+  domain: mimica.ai
+- name: Mindpeak
+  slug: mindpeak
+  domain: mindpeak.ai
+- name: Mirage
+  slug: mirage
+  domain: mirage.app
+- name: Mistral AI
+  slug: mistral.ai
+- name: Miter
+  slug: miter
+  domain: miter.com
+- name: Modern Treasury
+  slug: moderntreasury
+  domain: moderntreasury.com
+- name: Mollie
+  slug: mollie
+- name: Monaco
+  slug: monaco
+  domain: monaco.com
+- name: monday.com
+  slug: monday.com
+  domain: monday.com
+- name: Monogram
+  slug: monogram
+  domain: monogram.ai
+- name: Monumental
+  slug: monumental
+  domain: monumental.co
+- name: Moonshot
+  slug: moonshot
+  domain: moonshot.money
+- name: Moovx
+  slug: moovx
+  domain: moovx.mobi
+- name: Moss
+  slug: moss
+  domain: getmoss.com
+- name: MotherDuck
+  slug: MotherDuck
+  domain: motherduck.com
+- name: Motorway
+  slug: motorway
+  domain: motorway.co.uk
+- name: Moxie
+  slug: Moxie
+  domain: joinmoxie.com
+- name: MUBI
+  slug: mubi
+- name: Mubit
+  slug: mubit
+  domain: mubit.ai
+- name: Mudflap
+  slug: mudflap
+  domain: mudflapinc.com
+- name: MultiplyMii
+  slug: multiplymii
+  domain: multiplymii.com
+- name: Multiverse
+  slug: multiverse
+  domain: multiverse.io
+- name: Munich Electrification
+  slug: munich-electrification
+  domain: munichelectrification.com
+- name: Nabla
+  slug: nabla
+  domain: nabla.com
+- name: Nace.AI
+  slug: nace.ai
+  domain: nace.ai
+- name: Namespace
+  slug: namespace
+  domain: namespace.so
+- name: Natter
+  slug: Natter
+  domain: trynatter.com
+- name: Ncontracts
+  slug: ncontracts
+  domain: ncontracts.com
+- name: Neara
+  slug: neara
+  domain: neara.com
+- name: Nebulock
+  slug: nebulock
+  domain: nebulock.io
+- name: Neko Health
+  slug: neko-health
+  domain: nekohealth.com
+- name: Neo Financial
+  slug: neofinancial
+  domain: neofinancial.com
+- name: NeoTaste
+  slug: neotaste
+- name: NerdWallet
+  slug: nerdwallet
+  domain: nerdwallet.com
+- name: NETGEAR
+  slug: netgear
+  domain: netgear.com
+- name: Netic
+  slug: netic
+  domain: netic.ai
+- name: Netspend
+  slug: Netspend-Careers-Page
+- name: NEURA Robotics
+  slug: neura-robotics-gmbh
+  domain: neura-robotics.com
+- name: Neural Concept
+  slug: neuralconcept
+  domain: neuralconcept.com
+- name: Neural Earth
+  slug: neural-earth
+  domain: neural-earth.io
+- name: Neurophos
+  slug: neurophos
+  domain: neurophos.com
+- name: Neuroscale AI
+  slug: neuroscale
+  domain: neuroscale.ai
+- name: Nevis
+  slug: nevis
+  domain: neviswealth.com
+- name: New Lantern
+  slug: newlantern
+  domain: newlantern.ai
+- name: NewtonX
+  slug: newtonx
+  domain: newtonx.com
+- name: Newxel
+  slug: newxel
+  domain: newxel.com
+- name: Nexus One
+  slug: nexus-cognitive
+- name: Nexxen
+  slug: nexxen
+  domain: nexxen.com
+- name: Niantic Spatial
+  slug: niantic-spatial
+  domain: nianticspatial.com
+- name: NinjaTech AI
+  slug: ninjatech.ai
+  domain: ninjatech.ai
+- name: Nirvana Insurance
+  slug: nirvana
+  domain: nirvanatech.com
+- name: Nivoda
+  slug: Nivoda
+  domain: nivoda.com
+- name: NODA AI
+  slug: noda-ai
+  domain: nodaintelligence.ai
+- name: Nord Security
+  slug: nord-security
+- name: Normal Computing
+  slug: NormalComputing
+  domain: normalcomputing.com
+- name: Northwood
+  slug: NorthwoodSpace
+  domain: northwoodspace.io
+- name: Noto
+  slug: noto
+  domain: withnoto.com
+- name: Nous
+  slug: nous
+- name: Nova Intelligence
+  slug: novaintelligence
+  domain: novaintelligence.com
+- name: Novellia
+  slug: novellia
+  domain: novellia.com
+- name: Novita AI
+  slug: novita-ai
+  domain: novita.ai
+- name: Novo
+  slug: novo
+  domain: novo.co
+- name: Nox Metals
+  slug: nox-metals
+  domain: noxmetals.co
+- name: Noïa Labs
+  slug: noialabs
+  domain: noialabs.ai
+- name: NPX
+  slug: NPX
+  domain: npxinnovation.ca
+- name: Nubank
+  slug: nubank
+  domain: nubank.com.br
+- name: Numeral
+  slug: numeral
+  domain: numeralhq.com
+- name: Nylas
+  slug: nylas
+  domain: nylas.com
+- name: Oak
+  slug: oak
+  domain: oak.id
+- name: OAK'S LAB
+  slug: oakslab
+  domain: oakslab.com
+- name: OakNorth
+  slug: oaknorth
+- name: Observable Space
+  slug: observable-space
+  domain: observable.space
+- name: Obviant
+  slug: obviant
+  domain: obviant.com
+- name: Ode with Anthropic
+  slug: odewithanthropic
+- name: Odyssey
+  slug: odysseyml
+- name: Old Mission
+  slug: old-mission-capital
+  domain: oldmissioncapital.com
+- name: OLIX
+  slug: OLIX
+  domain: olix.com
+- name: Ollama
+  slug: ollama
+- name: Omegga
+  slug: omegga
+  domain: omegga.com
+- name: Omnea
+  slug: omnea
+  domain: omnea.co
+- name: Omni
+  slug: omni
+  domain: omni.co
+- name: Omnifold
+  slug: omnifold
+  domain: omnifold.ai
+- name: Onebrief
+  slug: onebrief
+  domain: onebrief.com
+- name: OnePay
+  slug: oneapp
+  domain: onepay.com
+- name: OnHires
+  slug: onhires
+  domain: onhires.com
+- name: Onos
+  slug: onoshealth
+  domain: onoshealth.com
+- name: Ontic
+  slug: Ontic
+  domain: ontic.co
+- name: Ontra
+  slug: ontra
+  domain: ontra.ai
+- name: Open Standard
+  slug: openstandard
+  domain: joinopenstandard.com
+- name: OpenAI Foundation
+  slug: openai-foundation
+  domain: openaifoundation.org
+- name: OpenArt AI
+  slug: openart
+  domain: openart.ai
+- name: OpenGov
+  slug: opengov
+  domain: opengov.com
+- name: OpenObserve
+  slug: openobserve-careers
+  domain: openobserve.ai
+- name: OpenRouter
+  slug: openrouter
+  domain: openrouter.ai
+- name: OpsMill
+  slug: opsmill
+  domain: opsmill.com
+- name: Optery
+  slug: optery
+  domain: optery.com
+- name: Opus Medical
+  slug: opus-medical
+- name: OpusClip
+  slug: opusclip
+  domain: opus.pro
+- name: Orchard Robotics
+  slug: orchard
+  domain: orchard-robotics.com
+- name: Oscilar
+  slug: oscilar
+  domain: oscilar.com
+- name: Osmo
+  slug: osmo
+  domain: osmo.ai
+- name: Outmarket AI
+  slug: outmarket
+  domain: outmarket.ai
+- name: Outset
+  slug: outset
+  domain: outset.ai
+- name: Outsmart
+  slug: Outsmart
+  domain: outsmartcollege.com
+- name: Overflow
+  slug: overflow
+  domain: overflow.co
+- name: Overjet
+  slug: Overjet
+- name: Overstory
+  slug: overstory
+  domain: overstory.com
+- name: Overview Energy
+  slug: overviewenergy
+  domain: overviewenergy.com
+- name: Owner.com
+  slug: owner
+  domain: owner.com
+- name: PactFi
+  slug: pactfi
+  domain: pactfi.com
+- name: Paddle
+  slug: paddle
+  domain: paddle.com
+- name: PALO IT
+  slug: palo-it
+  domain: palo-it.com
+- name: Pangram Labs
+  slug: pangramlabs
+  domain: pangram.com
+- name: Panoptyc
+  slug: panoptyc
+  domain: panoptyc.com
+- name: Parakeet Health
+  slug: parakeet-health
+  domain: parakeethealth.com
+- name: Parallel
+  slug: beparallel
+  domain: beparallel.com
+- name: Parallel Web Systems
+  slug: parallel
+  domain: parallel.ai
+- name: Parambil
+  slug: parambil
+  domain: parambil.com
+- name: Parasail
+  slug: parasail
+- name: Pariveda
+  slug: pariveda
+  domain: parivedasolutions.com
+- name: Parloa
+  slug: parloa
+  domain: parloa.com
+- name: Parspec
+  slug: parspec
+  domain: parspec.io
+- name: Partly
+  slug: partly.com
+  domain: partly.com
+- name: Pasito
+  slug: pasito
+- name: Patrianna
+  slug: patrianna
+  domain: patrianna.com
+- name: Paxos
+  slug: paxos
+  domain: paxos.com
+- name: Paymentology
+  slug: paymentology
+  domain: paymentology.com
+- name: Payscale
+  slug: Payscale
+  domain: payscale.com
+- name: Payward
+  slug: payward
+- name: PayZen
+  slug: payzen-inc
+  domain: payzen.com
+- name: Pearl
+  slug: pearl
+  domain: hellopearl.com
+- name: Pearl Health
+  slug: pearlhealth
+  domain: pearlhealth.com
+- name: Pebl
+  slug: pebl
+  domain: hellopebl.com
+- name: Peec AI
+  slug: Peec
+  domain: peec.ai
+- name: Peek
+  slug: peek
+  domain: peek.com
+- name: Pelico
+  slug: Pelico
+  domain: pelico.ai
+- name: Pencil
+  slug: pencil
+  domain: trypencil.com
+- name: Pennylane
+  slug: pennylane
+  domain: pennylane.com
+- name: People Culture Talent
+  slug: people-culture-talent
+  domain: peopleculturetalent.com
+- name: People Data Labs
+  slug: people-data-labs
+  domain: peopledatalabs.com
+- name: PERGOLUX
+  slug: pergolux
+  domain: pergolux.de
+- name: Perimeter Compute
+  slug: perimetercompute
+- name: Periodic Labs
+  slug: periodic-labs
+  domain: periodic.com
+- name: Perk
+  slug: Perk
+  domain: perk.com
+- name: Permutive
+  slug: permutive
+  domain: permutive.com
+- name: Petual
+  slug: petual
+- name: Phantom
+  slug: phantom
+  domain: phantom.app
+- name: Phlair
+  slug: phlair
+  domain: phlair.com
+- name: Phoenix
+  slug: phoenix
+  domain: phoenix.ca
+- name: PhoenixData AI
+  slug: phoenixai
+- name: Photoroom
+  slug: photoroom
+- name: Phylo
+  slug: phylo
+  domain: phylo.bio
+- name: Physical Superintelligence
+  slug: psi
+  domain: psi.inc
+- name: Pilot
+  slug: pilot-fiber
+  domain: pilotfiber.com
+- name: Pivotal Health
+  slug: pivotal-health
+  domain: pivotalhealth.ai
+- name: plancraft
+  slug: plancraft
+  domain: plancraft.com
+- name: Plane
+  slug: plane
+  domain: plane.so
+- name: Plasma
+  slug: plasma
+  domain: plasma.to
+- name: Plaud
+  slug: Plaud
+  domain: plaud.ai
+- name: PlayerZero
+  slug: PlayerZero
+  domain: playerzero.ai
+- name: Playson
+  slug: playson
+  domain: playson.com
+- name: Plenful
+  slug: plenful
+- name: Pleo
+  slug: pleo
+- name: Plotly
+  slug: plotly
+  domain: plotly.com
+- name: Pocket
+  slug: pocket
+  domain: heypocket.com
+- name: PointFive
+  slug: pointfive
+  domain: pointfive.co
+- name: PointOne
+  slug: PointOne
+  domain: pointone.com
+- name: Pointr
+  slug: pointr
+  domain: pointr.tech
+- name: Polarsteps
+  slug: Polarsteps
+  domain: polarsteps.com
+- name: Polymarket
+  slug: polymarket
+  domain: polymarket.com
+- name: Poseidon Aerospace
+  slug: poseidonaero
+  domain: poseidonaero.com
+- name: Posh Technologies
+  slug: posh-ai
+  domain: posh.ai
+- name: Poshmark
+  slug: poshmark
+  domain: poshmark.com
+- name: Possible Finance
+  slug: possible-finance
+- name: Pragmatike
+  slug: pragmatike
+  domain: pragmatike.com
+- name: Prelude
+  slug: Prelude
+  domain: prelude.so
+- name: Preply
+  slug: preply
+  domain: preply.com
+- name: Prior Labs
+  slug: prior-labs
+  domain: priorlabs.ai
+- name: Procurify
+  slug: procurify
+  domain: procurify.com
+- name: Profound
+  slug: Profound
+  domain: tryprofound.com
+- name: Progress Partners
+  slug: progress-partners
+  domain: progresspartners.net
+- name: Projects by IF
+  slug: projectsbyif
+  domain: projectsbyif.com
+- name: Prokeep
+  slug: prokeep
+- name: Prosper AI
+  slug: prosper-ai
+  domain: getprosper.ai
+- name: Prosus
+  slug: prosus
+  domain: prosus.com
+- name: Provenir
+  slug: provenirinc
+  domain: provenir.com
+- name: Proxima
+  slug: ProximaAI
+- name: Prudentia Sciences
+  slug: prudentia-sciences
+- name: Pytho AI
+  slug: pytho-ai
+  domain: pytho.ai
+- name: Qdrant
+  slug: qdrant.tech
+  domain: qdrant.tech
+- name: QED.ai
+  slug: qed-ai
+  domain: qed.ai
+- name: qlub
+  slug: qlub
+  domain: qlub.io
+- name: Qonto
+  slug: qonto
+- name: Qorelo
+  slug: qorelo
+  domain: qorelo.com
+- name: quadric
+  slug: quadric
+- name: Quanta
+  slug: quanta
+  domain: usequanta.com
+- name: Quantcast
+  slug: quantcast
+  domain: quantcast.com
+- name: Quantexa
+  slug: quantexa
+  domain: quantexa.com
+- name: Quantum
+  slug: quantum
+  domain: quantum.media
+- name: QuantumDiamonds
+  slug: quantumdiamonds
+- name: QuantWare
+  slug: quantware
+  domain: quantware.com
+- name: Quilter
+  slug: quilter
+  domain: quilter.ai
+- name: Quindar
+  slug: quindar
+  domain: quindar.space
+- name: Quizlet
+  slug: quizlet-inc
+  domain: quizlet.com
+- name: Qumulo
+  slug: qumulo
+  domain: qumulo.com
+- name: Quo
+  slug: quo
+  domain: quo.com
+- name: Quora
+  slug: Quora
+  domain: quora.com
+- name: Rad AI
+  slug: radai
+  domain: radai.com
+- name: Radiant
+  slug: radiant
+  domain: radiant.co
+- name: Radiant Industries
+  slug: radiant-industries
+  domain: radiantnuclear.com
+- name: Radical Numerics
+  slug: radical-numerics
+  domain: radicalnumerics.ai
+- name: RadixArk
+  slug: radixark
+- name: Rain Instant Pay
+  slug: rain-technologies
+  domain: rainapp.com
+- name: Rainfall Health
+  slug: rainfallhealth
+  domain: rainfallhealth.com
+- name: Rainforest Pay
+  slug: rainforest-pay
+  domain: rainforestpay.com
+- name: Rainmaker
+  slug: rainmaker
+  domain: rainmaker.com
+- name: Range Energy
+  slug: range.energy
+- name: Raptive
+  slug: raptive
+  domain: raptive.com
+- name: Rare Candy
+  slug: rarecandy
+  domain: rarecandy.com
+- name: Reacher
+  slug: reacher
+  domain: reacherapp.com
+- name: Reactive Markets
+  slug: reactivemarkets
+  domain: reactivemarkets.com
+- name: Read AI
+  slug: read-ai
+  domain: read.ai
+- name: Rearc
+  slug: rearc
+- name: Red Oak
+  slug: red-oak
+  domain: redoak.com
+- name: Redly Games
+  slug: redlygames
+  domain: redlygames.com
+- name: Reejig
+  slug: reejig
+- name: Reflex Robotics
+  slug: ReflexRobotics
+  domain: reflexrobotics.com
+- name: Reframe Systems
+  slug: reframesystems
+  domain: reframe.systems
+- name: REGENT
+  slug: regent
+  domain: regentcraft.com
+- name: RegScale
+  slug: regscale
+  domain: regscale.com
+- name: Reindeer AI
+  slug: reindeer-ai
+  domain: reindeer.ai
+- name: Relation
+  slug: relationrx
+  domain: relationrx.com
+- name: Relay
+  slug: relayfi
+  domain: relayfi.com
+- name: Relay Technologies
+  slug: relay
+  domain: relaytech.co
+- name: Reliable Robotics
+  slug: reliable-robotics
+  domain: reliable.co
+- name: Relling
+  slug: relling
+- name: Remarcable
+  slug: remarcable-inc
+  domain: remarcable.com
+- name: Rematiq
+  slug: rematiq-gmbh
+  domain: rematiq.com
+- name: Remedy Robotics
+  slug: remedyrobotics
+  domain: remedyrobotics.com
+- name: Rennscot MFG
+  slug: rennscotmfg
+  domain: rennscotmfg.com
+- name: Rentana
+  slug: rentana-io
+  domain: rentana.io
+- name: Renuity
+  slug: renuity
+  domain: renuityhome.com
+- name: Reonic
+  slug: reonic
+  domain: reonic.com
+- name: Replicant
+  slug: Replicant
+  domain: replicant.com
+- name: Replimune
+  slug: replimune
+  domain: replimune.com
+- name: Rescale
+  slug: rescale
+  domain: rescale.com
+- name: Revel
+  slug: revel
+  domain: revel.io
+- name: RevenueCat
+  slug: revenuecat
+  domain: revenuecat.com
+- name: Revin
+  slug: revin
+  domain: revin.ai
+- name: Rho
+  slug: rho
+  domain: rho.co
+- name: Rhoda AI
+  slug: rhoda-ai
+  domain: rhoda.ai
+- name: Rhythms
+  slug: Rhythms
+  domain: rhythms.ai
+- name: Rillet
+  slug: rillet
+  domain: rillet.com
+- name: Rime
+  slug: rime
+  domain: rime.ai
+- name: Rivet Industries
+  slug: rivet
+  domain: rivet.us
+- name: Rivian and Volkswagen Group Technologies
+  slug: rivianvw.tech
+  domain: rivianvw.tech
+- name: RobCo
+  slug: robco
+  domain: rob.co
+- name: Rollstack
+  slug: rollstack
+  domain: rollstack.com
+- name: Rowspace
+  slug: rowspace
+  domain: rowspace.ai
+- name: Rox
+  slug: Rox-Data-Corp
+  domain: rox.com
+- name: Ruby Labs
+  slug: ruby-labs
+  domain: rubylabs.com
+- name: Rula
+  slug: rula
+  domain: rula.com
+- name: Rune Technologies
+  slug: runetech
+  domain: runetech.co
+- name: Runlayer
+  slug: runlayer
+  domain: runlayer.com
+- name: Runpod
+  slug: runpod
+  domain: runpod.io
+- name: RunSybil
+  slug: runsybil-jobs
+  domain: runsybil.com
+- name: Rwazi
+  slug: rwazi
+  domain: rwazi.com
+- name: Sage Care
+  slug: sagecare
+  domain: sage.care
+- name: Sailor Health
+  slug: sailorhealth
+  domain: sailorhealth.com
+- name: Salient
+  slug: salient
+  domain: trysalient.com
+- name: Salma Health
+  slug: salma-health
+  domain: salmahealth.com
+- name: Salmon
+  slug: salmon-group
+  domain: salmon.group
+- name: Sampura Research
+  slug: sampura
+  domain: sampura.org
+- name: San Francisco Compute Company
+  slug: sfcompute
+  domain: sfcompute.com
+- name: Sandbar
+  slug: sandbar
+  domain: sandbar.com
+- name: SandboxAQ
+  slug: sandboxaq
+  domain: sandboxaq.com
+- name: Sanity
+  slug: sanity
+  domain: sanity.io
+- name: Saronic Technologies
+  slug: saronic
+- name: Sarvam AI
+  slug: sarvam
+- name: Satispay
+  slug: satispay
+  domain: satispay.com
+- name: Savvy Wealth
+  slug: savvy
+  domain: savvywealth.com
+- name: SavvyMoney
+  slug: savvymoney
+  domain: savvymoney.com
+- name: Scan.com
+  slug: scan-com
+  domain: scan.com
+- name: Sciforium
+  slug: sciforium
+  domain: sciforium.com
+- name: Scout AI
+  slug: scout-ai
+  domain: scoutco.ai
+- name: Scribd
+  slug: ScribdInc
+  domain: scribdinc.com
+- name: Scribe
+  slug: scribe
+  domain: scribe.com
+- name: Scrunch
+  slug: scrunch
+  domain: scrunch.com
+- name: SE3 Labs
+  slug: se3
+  domain: se3.ai
+- name: SearchApi
+  slug: SearchApi
+  domain: searchapi.io
+- name: Seccl
+  slug: seccl
+  domain: seccl.tech
+- name: Second Front Systems
+  slug: Second-Front-Systems
+  domain: secondfront.com
+- name: Second Nature
+  slug: second-nature
+  domain: secondnature.com
+- name: Secureframe
+  slug: secureframe
+- name: Sekai
+  slug: sekai
+  domain: sekaiapp.com
+- name: Semperis
+  slug: semperis
+  domain: semperis.com
+- name: Sensor Tower
+  slug: sensor-tower
+  domain: sensortower.com
+- name: Sensorfact
+  slug: sensorfact
+  domain: sensorfact.nl
+- name: Sentient Foundation
+  slug: sentient-foundation
+- name: SentiLink
+  slug: sentilink
+  domain: sentilink.com
+- name: SEON
+  slug: seon
+  domain: seon.io
+- name: Sereact
+  slug: sereact
+  domain: sereact.ai
+- name: Serval
+  slug: Serval
+  domain: serval.com
+- name: Serve Robotics
+  slug: serverobotics
+  domain: serverobotics.com
+- name: Seven AI
+  slug: sevenai
+  domain: 7ai.com
+- name: Shield
+  slug: shield
+- name: Shift
+  slug: shift
+  domain: shift.com.au
+- name: Shiftsmart
+  slug: shiftsmart
+  domain: shiftsmart.com
+- name: Sierra
+  slug: Sierra
+  domain: sierra.ai
+- name: Sierra Studio
+  slug: sierra-studio
+  domain: sierra.studio
+- name: Sieve
+  slug: sieve
+  domain: sievedata.com
+- name: Sievo
+  slug: sievo
+- name: Sifflet
+  slug: sifflet
+  domain: siffletdata.com
+- name: Sift
+  slug: siftstack
+  domain: siftstack.com
+- name: Signal AI
+  slug: signal-ai
+- name: SignalFisher
+  slug: signalfisher
+- name: Silna Health
+  slug: silnahealth.com
+  domain: silnahealth.com
+- name: Silver.dev
+  slug: Silver
+  domain: silver.dev
+- name: Simple AI
+  slug: simple-ai
+  domain: usesimple.ai
+- name: SimpleClosure
+  slug: simpleclosure
+  domain: simpleclosure.com
+- name: SimSpace
+  slug: simspace-corporation
+  domain: simspace.com
+- name: SINGU
+  slug: singu
+  domain: singu.com
+- name: SiteMinder
+  slug: siteminder
+  domain: siteminder.com
+- name: Skin Analytics
+  slug: skin-analytics
+- name: Skip
+  slug: Skip
+  domain: skipwithjoy.com
+- name: Skydio
+  slug: skydio
+  domain: skydio.com
+- name: Skylo Technologies
+  slug: skylo
+  domain: skylo.tech
+- name: Slash
+  slug: slash-financial
+  domain: slash.com
+- name: Smallest.ai
+  slug: smallest
+  domain: smallest.ai
+- name: Smartleaf
+  slug: smartleaf
+  domain: smartleaf.com
+- name: Snappy
+  slug: Snappy
+  domain: snappy.com
+- name: Snyk
+  slug: Snyk
+  domain: snyk.io
+- name: Socket
+  slug: socket
+  domain: socket.dev
+- name: Socure
+  slug: socure
+  domain: socure.com
+- name: Solace Health
+  slug: solace
+  domain: solace.health
+- name: Solana Labs
+  slug: solanalabs
+- name: Solidgate
+  slug: solidgate
+  domain: solidgate.com
+- name: Solink
+  slug: solink
+  domain: solink.com
+- name: Solvd
+  slug: Solvd
+  domain: solvd.com
+- name: Solve Intelligence
+  slug: solveintelligence
+  domain: solveintelligence.com
+- name: SolveAI
+  slug: solve.ai
+  domain: solve.ai
+- name: Somana
+  slug: somana.tech
+  domain: somana.tech
+- name: Sophos
+  slug: sophos
+- name: SoSafe
+  slug: sosafe
+  domain: sosafe-awareness.com
+- name: SOVRA
+  slug: sovra
+  domain: sovra.com
+- name: Spaak Technologies
+  slug: spaak
+- name: SPAICE
+  slug: spaice-tech
+  domain: spaice.tech
+- name: Sparta Commodities
+  slug: sparta-commodities
+  domain: spartacommodities.com
+- name: Spear AI
+  slug: spear-ai
+- name: Specright
+  slug: specright
+- name: Spekit
+  slug: spekit
+  domain: spekit.com
+- name: Spellbook
+  slug: spellbook.com
+  domain: spellbook.com
+- name: SplitMetrics
+  slug: splitmetrics
+  domain: splitmetrics.com
+- name: SpotDraft
+  slug: spotdraft
+  domain: spotdraft.com
+- name: SpotOn
+  slug: spoton
+  domain: spoton.com
+- name: Spring Health
+  slug: deaa6ad2-d184-436b-b69e-17f761da1d94
+- name: Sprinter Health
+  slug: sprinter-health
+  domain: sprinterhealth.com
+- name: Spruce
+  slug: spruce
+- name: StackAI
+  slug: stack-ai
+  domain: stack-ai.com
+- name: Stand Insurance
+  slug: StandInsurance
+  domain: standinsurance.com
+- name: Standard Bots
+  slug: StandardBots
+  domain: standardbots.com
+- name: Standard Subsea
+  slug: standardsubsea
+  domain: standardsubsea.com
+- name: Starfish Space
+  slug: starfish-space-inc
+  domain: starfishspace.com
+- name: Stellar Health
+  slug: stellar-health
+  domain: stellarhealth.com
+- name: Stream
+  slug: stream
+  domain: getstream.io
+- name: Stuut
+  slug: stuut-ai
+  domain: stuut.ai
+- name: Substack
+  slug: substack
+  domain: substack.com
+- name: Subzero Labs
+  slug: subzero
+- name: SugarAI
+  slug: sugarai
+- name: Sunday Robotics
+  slug: sunday
+  domain: sunday.ai
+- name: Suno
+  slug: suno
+  domain: suno.com
+- name: Sunrise Robotics
+  slug: sunrise
+  domain: sunriserobotics.co
+- name: Supercell
+  slug: supercell
+- name: Surfshark
+  slug: surfshark
+- name: Surgimate
+  slug: surgimate
+  domain: surgimate.com
+- name: SurveyMonkey
+  slug: surveymonkey
+- name: Swap
+  slug: swap
+  domain: swap-commerce.com
+- name: Swarm Aero
+  slug: swarmaero
+  domain: swarm.aero
+- name: Swoop Technologies
+  slug: Swoop
+  domain: swooptech.com
+- name: Synthesia
+  slug: synthesia
+- name: Synthetic
+  slug: synthetic
+  domain: synthetic.ai
+- name: Syntro
+  slug: syntro
+- name: T1 Energy
+  slug: t1energy
+  domain: t1energy.com
+- name: Tabs
+  slug: Tabs
+  domain: tabs.com
+- name: Tactiq
+  slug: tactiq
+  domain: tactiq.io
+- name: Tacto Technology
+  slug: tacto
+  domain: tacto.ai
+- name: TAE Power Solutions
+  slug: tae-power-solutions
+- name: Taktile
+  slug: taktile
+  domain: taktile.com
+- name: Talkiatry
+  slug: talkiatry
+  domain: talkiatry.com
+- name: Talos
+  slug: Talos-Trading
+  domain: talos.com
+- name: Tamarind Bio
+  slug: tamarindbio
+- name: Tandem Health
+  slug: tandem-health
+  domain: tandemhealth.ai
+- name: Tapcheck
+  slug: tapcheck
+  domain: tapcheck.com
+- name: Tarro
+  slug: tarro
+  domain: tarro.com
+- name: Taxfix
+  slug: taxfix.com
+  domain: taxfix.com
+- name: Teal Health
+  slug: teal-health
+  domain: getteal.com
+- name: Teamworks
+  slug: teamworks
+  domain: teamworks.com
+- name: Tebi
+  slug: tebi
+  domain: tebi.com
+- name: Technitask
+  slug: technitask
+  domain: technitask.com
+- name: Tekion
+  slug: tekion
+  domain: tekion.com
+- name: Teleport
+  slug: goteleport
+  domain: goteleport.com
+- name: TELUS Digital
+  slug: telus-digital
+  domain: telusdigital.com
+- name: tem
+  slug: tem
+  domain: tem.energy
+- name: Tempo
+  slug: tempo-io
+  domain: tempo.io
+- name: Tempo
+  slug: tempo-xyz
+  domain: tempo.xyz
+- name: Tennr
+  slug: tennr
+  domain: tennr.com
+- name: Tensec
+  slug: tensec
+  domain: tensec.io
+- name: TensorWave
+  slug: tensorwave
+  domain: tensorwave.com
+- name: Terac
+  slug: terac
+  domain: terac.com
+- name: TerraFirma
+  slug: TerraFirma-Inc
+  domain: terrafirma.inc
+- name: Terranova
+  slug: Terranova
+  domain: terranova.inc
+- name: Terrestrial Biosciences
+  slug: terrestrialbio
+  domain: terrestrialbio.com
+- name: Tessera Labs
+  slug: tessera-labs
+  domain: tesseralabs.ai
+- name: Teton AI
+  slug: teton
+  domain: teton.ai
+- name: TextLayer
+  slug: textlayer
+  domain: textlayer.ai
+- name: thatgamecompany
+  slug: thatgamecompany
+  domain: thatgamecompany.com
+- name: The Exploration Company
+  slug: the-exploration-company
+  domain: exploration.space
+- name: The OpenAI Deployment Company
+  slug: openai-deployment-company
+  domain: deploy.co
+- name: The Voleon Group
+  slug: voleon
+  domain: voleon.com
+- name: Thinking Machines Lab
+  slug: ThinkingMachines
+  domain: thinkingmachines.ai
+- name: ThinkLabs AI
+  slug: thinklabs
+- name: Thndr
+  slug: thndr
+  domain: thndr.app
+- name: Thought Machine
+  slug: thought-machine
+  domain: thoughtmachine.net
+- name: Thoughtworks
+  slug: thoughtworks
+- name: Thumbtack
+  slug: thumbtack
+  domain: thumbtack.com
+- name: Thyme Care
+  slug: thyme-care
+  domain: thymecare.com
+- name: Tiger Data
+  slug: TigerData
+  domain: tigerdata.com
+- name: Tillo
+  slug: tillo
+  domain: tillo.com
+- name: Tillster
+  slug: tillster
+  domain: tillster.com
+- name: Tilt Finance
+  slug: tilthq
+  domain: tilt.com
+- name: Tin Can
+  slug: tin-can
+  domain: tincan.kids
+- name: Titan AI
+  slug: titan-ai
+  domain: titanbanking.ai
+- name: Tonal
+  slug: tonal
+  domain: tonal.com
+- name: tonies
+  slug: tonies
+- name: Too Good To Go
+  slug: toogoodtogo
+  domain: toogoodtogo.com
+- name: Top Hat
+  slug: top-hat
+  domain: tophat.com
+- name: Tourlane
+  slug: tourlane
+  domain: tourlane.com
+- name: Town.com
+  slug: town
+  domain: town.com
+- name: Traba
+  slug: traba
+  domain: traba.work
+- name: Trading 212
+  slug: trading212
+  domain: trading212.com
+- name: TradingHub
+  slug: tradinghub
+  domain: tradinghub.com
+- name: Trainline
+  slug: trainline
+  domain: trainlinegroup.com
+- name: Transfr
+  slug: Transfr
+  domain: transfrinc.com
+- name: TransGrid Energy
+  slug: transgrid-energy
+- name: Trengo
+  slug: careerstrengo
+  domain: trengo.com
+- name: Triumph
+  slug: triumph-arcade
+  domain: triumpharcade.com
+- name: TRM Labs
+  slug: trm-labs
+  domain: trmlabs.com
+- name: Trovy
+  slug: trovy
+  domain: trovy.com
+- name: Truelogic
+  slug: truelogic
+  domain: truelogic.io
+- name: Trulioo
+  slug: trulioo
+  domain: trulioo.com
+- name: Trust Wallet
+  slug: trust-wallet
+  domain: trustwallet.com
+- name: Trustly
+  slug: trustly
+  domain: trustly.com
+- name: Turion Space
+  slug: turion-space
+  domain: turionspace.com
+- name: Tutor Intelligence
+  slug: tutor-intelligence
+- name: TwelveLabs
+  slug: twelve-labs
+  domain: twelvelabs.io
+- name: Twenty
+  slug: twenty
+  domain: twenty.io
+- name: Uberall
+  slug: Uberall
+  domain: uberall.com
+- name: UiPath
+  slug: uipath
+  domain: uipath.com
+- name: Uncovr
+  slug: uncovr
+- name: Union Technologies
+  slug: union-tech
+  domain: union.tech
+- name: UnitX
+  slug: unitxlabs
+  domain: unitxlabs.com
+- name: UniversalAGI
+  slug: universalagi
+  domain: universalagi.com
+- name: Unlearn
+  slug: Unlearn
+  domain: unlearn.ai
+- name: Upchurch
+  slug: upchurch
+- name: UptimeAI
+  slug: uptimeai
+  domain: uptimeai.com
+- name: Valkai
+  slug: valkai
+  domain: valkai.com
+- name: Vals AI
+  slug: vals-ai
+- name: van den Boom & Associates
+  slug: vandenboomassociates
+- name: Vanilla
+  slug: vanilla
+- name: Vapi
+  slug: vapi
+  domain: vapi.ai
+- name: Vast.ai
+  slug: vastai
+  domain: vast.ai
+- name: vCluster Labs
+  slug: vClusterLabs
+  domain: vcluster.com
+- name: Veeda AI
+  slug: veeda-ai
+  domain: veeda.ai
+- name: Vega
+  slug: vega
+- name: Vega
+  slug: vegatech
+- name: Veho
+  slug: veho-tech-inc
+  domain: shipveho.com
+- name: Venn
+  slug: venn
+  domain: venn.ca
+- name: Venti Technologies
+  slug: GoVenti
+  domain: ventitech.ai
+- name: Vera Health
+  slug: verahealth
+- name: Verint
+  slug: verint
+- name: Verisoul
+  slug: verisoul
+  domain: verisoul.ai
+- name: Verse Medical
+  slug: versemedical
+  domain: versemedical.com
+- name: Vertice
+  slug: vertice
+  domain: vertice.one
+- name: Vesoma
+  slug: vesoma
+- name: Vibe
+  slug: vibe
+  domain: vibe.co
+- name: Videa
+  slug: videa.ai
+  domain: videa.ai
+- name: Vinci
+  slug: vinci
+- name: Vinny
+  slug: vinny
+- name: Virta Health
+  slug: virtahealth
+  domain: virtahealth.com
+- name: Virtuous
+  slug: virtuous
+  domain: virtuous.org
+- name: Vivun
+  slug: vivun
+  domain: vivun.com
+- name: Vizcom
+  slug: vizcom
+  domain: vizcom.com
+- name: Vocca
+  slug: vocca
+  domain: vocca.com
+- name: voize
+  slug: voize
+  domain: voize.ai
+- name: Volta
+  slug: volta
+  domain: volta.com
+- name: Voodoo
+  slug: voodoo
+  domain: voodoo.io
+- name: Vultr
+  slug: vultr
+  domain: vultr.com
+- name: Vyn
+  slug: vyn
+  domain: vyntelligence.com
+- name: Watershed
+  slug: Watershed
+  domain: watershed.com
+- name: Wayve
+  slug: wayve
+- name: Wealthsimple Technologies
+  slug: wealthsimple
+  domain: wealthsimple.com
+- name: Weave
+  slug: weave
+  domain: getweave.com
+- name: Webflow
+  slug: webflow
+  domain: webflow.com
+- name: Wellth
+  slug: wellth
+  domain: wellthapp.com
+- name: Wemolo
+  slug: wemolo
+  domain: wemolo.com
+- name: Western Magnetics Company
+  slug: westmag
+  domain: westmag.com
+- name: Wheel
+  slug: wheel
+  domain: wheel.com
+- name: White Circle
+  slug: whitecircle
+  domain: whitecircle.ai
+- name: WHOOP
+  slug: whoop
+  domain: whoop.com
+- name: Whop
+  slug: whop
+  domain: whop.com
+- name: Winklevoss Capital Management
+  slug: winklevosscapital
+- name: Winona
+  slug: Winona
+  domain: bywinona.com
+- name: Wisdom
+  slug: withwisdom
+  domain: withwisdom.com
+- name: Wisdom AI
+  slug: Wisdom-AI
+  domain: wisdom.ai
+- name: Wispr Flow
+  slug: wispr-flow
+  domain: wisprflow.ai
+- name: Wizz
+  slug: wizz
+- name: Wonderful
+  slug: wonderful
+  domain: wonderful.ai
+- name: Workhuman
+  slug: Workhuman
+  domain: workhuman.com
+- name: WorkWhile
+  slug: workwhilejobs
+  domain: workwhile.ai
+- name: Workyard
+  slug: workyard
+  domain: workyard.com
+- name: Wrapbook
+  slug: wrapbook
+  domain: wrapbook.com
+- name: WRITER
+  slug: writer
+  domain: writer.com
+- name: Wynd Labs
+  slug: wynd-labs
+  domain: wyndlabs.ai
+- name: XDOF
+  slug: XDOF
+  domain: xdof.ai
+- name: Xenon Pharmaceuticals
+  slug: xenon
+  domain: xenon-pharma.com
+- name: Xero
+  slug: xero
+  domain: xero.com
+- name: Xona Space Systems
+  slug: xona-space
+  domain: xonaspace.com
+- name: XYZ Reality
+  slug: xyz-reality
+  domain: xyzreality.com
+- name: Yaklabs
+  slug: yaklabs
+- name: Yobi
+  slug: yobi
+  domain: yobi.ai
+- name: Zable
+  slug: zable
+- name: Zafran Security
+  slug: zafran-security
+  domain: zafran.io
+- name: ZEAL Network
+  slug: zeal-network
+  domain: zealnetwork.de
+- name: Zego
+  slug: zego
+  domain: zego.com
+- name: Zencastr
+  slug: zencastr
+  domain: zencastr.com
+- name: Zilch
+  slug: zilch
+  domain: zilch.com
+- name: Zoomlogi
+  slug: zoomlogi
+- name: ZURU
+  slug: zuru
+  domain: zuru.com
